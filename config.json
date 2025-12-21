@@ -1,0 +1,22 @@
+{
+  "workStartTime": "08:30",
+  "workEndTime": "17:30",
+  "workDays": [1, 2, 3, 4, 5],
+  "gitRepositories": [
+    "C:/Users/huiyan/Documents/Repertory"
+  ],
+  "reportOutputDir": "./reports",
+  "screenshotDir": "./screenshots",
+  "reportTemplate": {
+    "title": "工作日报",
+    "sections": [
+      "工作内容",
+      "代码提交",
+      "测试记录",
+      "遇到的问题",
+      "明日计划"
+    ]
+  }
+}
+
+

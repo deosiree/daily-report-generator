@@ -1,0 +1,113 @@
+const path = require('path');
+const { formatDate, formatDateTime, writeFile, readConfig } = require('./utils');
+
+/**
+ * 日报生成器
+ */
+class ReportGenerator {
+  constructor(config) {
+    this.config = config;
+  }
+
+  /**
+   * 生成日报内容
+   */
+  generateReport(data) {
+    const {
+      workStartTime,
+      workEndTime,
+      commitsByRepo,
+      screenshots,
+      issues = [],
+      tomorrowPlans = []
+    } = data;
+
+    const today = formatDate();
+    const now = formatDateTime();
+
+    let markdown = `# ${this.config.reportTemplate.title} - ${today}\n\n`;
+    markdown += `**生成时间**: ${now}\n\n`;
+    markdown += `**工作时间**: ${workStartTime} - ${workEndTime}\n\n`;
+    markdown += '---\n\n';
+
+    // 工作内容
+    markdown += '## 📋 工作内容\n\n';
+    if (commitsByRepo && commitsByRepo.length > 0) {
+      markdown += '今日主要完成了以下工作：\n\n';
+      for (const repo of commitsByRepo) {
+        if (repo.commits.length > 0) {
+          markdown += `- **${repo.repository}**: ${repo.commits.length} 次提交\n`;
+        }
+      }
+      markdown += '\n';
+    } else {
+      markdown += '（待补充）\n\n';
+    }
+
+    // 代码提交
+    markdown += '## 💻 代码提交\n\n';
+    if (commitsByRepo && commitsByRepo.length > 0) {
+      // 使用 GitCollector 的格式化方法
+      const gitCollector = require('./gitCollector');
+      markdown += gitCollector.formatCommitsToMarkdown(commitsByRepo);
+    } else {
+      markdown += '**今日无代码提交**\n\n';
+    }
+
+    // 测试记录
+    markdown += '## 🧪 测试记录\n\n';
+    if (screenshots && screenshots.length > 0) {
+      const ScreenshotManager = require('./screenshot');
+      const screenshotManager = new ScreenshotManager(this.config.screenshotDir);
+      markdown += screenshotManager.formatScreenshotsToMarkdown(screenshots);
+    } else {
+      markdown += '**今日无测试截图**\n\n';
+    }
+
+    // 遇到的问题
+    markdown += '## ⚠️ 遇到的问题\n\n';
+    if (issues && issues.length > 0) {
+      for (const issue of issues) {
+        markdown += `- ${issue}\n`;
+      }
+    } else {
+      markdown += '（无）\n';
+    }
+    markdown += '\n';
+
+    // 明日计划
+    markdown += '## 📅 明日计划\n\n';
+    if (tomorrowPlans && tomorrowPlans.length > 0) {
+      for (const plan of tomorrowPlans) {
+        markdown += `- [ ] ${plan}\n`;
+      }
+    } else {
+      markdown += '（待补充）\n';
+    }
+    markdown += '\n';
+
+    markdown += '---\n\n';
+    markdown += `*本报告由日报自动生成工具生成于 ${now}*\n`;
+
+    return markdown;
+  }
+
+  /**
+   * 保存日报到文件
+   */
+  async saveReport(content, filename = null) {
+    if (!filename) {
+      const today = formatDate();
+      filename = `日报_${today}.md`;
+    }
+
+    const filePath = path.join(this.config.reportOutputDir, filename);
+    await writeFile(filePath, content, 'utf-8');
+
+    console.log(`日报已保存: ${filePath}`);
+    return filePath;
+  }
+}
+
+module.exports = ReportGenerator;
+

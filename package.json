@@ -1,0 +1,32 @@
+{
+  "name": "daily-report-generator",
+  "version": "1.0.0",
+  "description": "自动生成工作日日报的工具，记录代码提交、测试截图等信息",
+  "main": "src/index.js",
+  "scripts": {
+    "start": "node src/index.js",
+    "dev": "nodemon src/index.js",
+    "test": "node src/test.js"
+  },
+  "keywords": [
+    "daily-report",
+    "automation",
+    "git",
+    "screenshot"
+  ],
+  "author": "",
+  "license": "MIT",
+  "dependencies": {
+    "simple-git": "^3.22.0",
+    "screenshot-desktop": "^1.15.0",
+    "fs-extra": "^11.2.0",
+    "dayjs": "^1.11.10",
+    "chalk": "^4.1.2",
+    "node-powershell": "^5.0.1"
+  },
+  "devDependencies": {
+    "nodemon": "^3.0.2"
+  }
+}
+
+
