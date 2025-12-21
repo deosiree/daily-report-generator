@@ -72,7 +72,7 @@ async function writeFile(filePath, content) {
 }
 
 /**
- * 获取目录下的所有文件
+ * 获取目录下的所有文件（不递归）
  */
 async function getFilesInDir(dirPath, extension = null) {
   try {
@@ -87,6 +87,45 @@ async function getFilesInDir(dirPath, extension = null) {
   } catch (error) {
     return [];
   }
+}
+
+/**
+ * 递归获取目录下的所有文件（包括子目录）
+ */
+async function getFilesInDirRecursive(dirPath, extension = null) {
+  const allFiles = [];
+  
+  async function scanDirectory(currentPath) {
+    try {
+      const items = await fs.readdir(currentPath);
+      
+      for (const item of items) {
+        const itemPath = path.join(currentPath, item);
+        const stats = await fs.stat(itemPath);
+        
+        if (stats.isDirectory()) {
+          // 递归扫描子目录
+          await scanDirectory(itemPath);
+        } else if (stats.isFile()) {
+          // 检查文件扩展名
+          if (!extension || path.extname(itemPath) === extension) {
+            allFiles.push(itemPath);
+          }
+        }
+      }
+    } catch (error) {
+      // 忽略无法访问的目录
+      console.warn(`无法访问目录: ${currentPath}`, error.message);
+    }
+  }
+  
+  try {
+    await scanDirectory(dirPath);
+  } catch (error) {
+    console.warn(`扫描目录失败: ${dirPath}`, error.message);
+  }
+  
+  return allFiles;
 }
 
 /**
@@ -142,6 +181,7 @@ module.exports = {
   readConfig,
   writeFile,
   getFilesInDir,
+  getFilesInDirRecursive,
   getTodayFiles,
   calculateWorkDuration
 };

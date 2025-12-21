@@ -6,7 +6,10 @@
   "scripts": {
     "start": "node src/index.js",
     "dev": "nodemon src/index.js",
-    "test": "node src/test.js"
+    "test": "node src/test.js",
+    "setup-sharex": "node scripts/setup-sharex-path.js",
+    "test-screenshots": "node scripts/test-screenshot-recursive.js",
+    "test-screenshot-path": "node scripts/test-screenshot-path.js"
   },
   "keywords": [
     "daily-report",
@@ -17,16 +20,16 @@
   "author": "",
   "license": "MIT",
   "dependencies": {
-    "simple-git": "^3.22.0",
-    "screenshot-desktop": "^1.15.0",
-    "fs-extra": "^11.2.0",
-    "dayjs": "^1.11.10",
     "chalk": "^4.1.2",
-    "node-powershell": "^5.0.1"
+    "cors": "^2.8.5",
+    "dayjs": "^1.11.10",
+    "express": "^5.2.1",
+    "fs-extra": "^11.2.0",
+    "node-powershell": "^5.0.1",
+    "screenshot-desktop": "^1.15.0",
+    "simple-git": "^3.22.0"
   },
   "devDependencies": {
     "nodemon": "^3.0.2"
   }
 }
-
-

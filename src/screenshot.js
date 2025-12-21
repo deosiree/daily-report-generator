@@ -1,7 +1,7 @@
 const screenshot = require('screenshot-desktop');
 const fs = require('fs-extra');
 const path = require('path');
-const { formatDateTime, ensureDir, getFilesInDir, getTodayFiles } = require('./utils');
+const { formatDateTime, ensureDir, getFilesInDirRecursive, getTodayFiles } = require('./utils');
 
 /**
  * 截图功能模块
@@ -46,16 +46,26 @@ class ScreenshotManager {
   }
 
   /**
-   * 获取今日的所有截图
+   * 获取今日的所有截图（支持子目录）
    */
   async getTodayScreenshots() {
     try {
       await this.init();
-      const allFiles = await getFilesInDir(this.screenshotDir, '.png');
-      const jpgFiles = await getFilesInDir(this.screenshotDir, '.jpg');
-      const allImages = [...allFiles, ...jpgFiles];
       
-      return getTodayFiles(allImages);
+      // 递归搜索所有子目录中的图片文件
+      const pngFiles = await getFilesInDirRecursive(this.screenshotDir, '.png');
+      const jpgFiles = await getFilesInDirRecursive(this.screenshotDir, '.jpg');
+      const jpegFiles = await getFilesInDirRecursive(this.screenshotDir, '.jpeg');
+      const allImages = [...pngFiles, ...jpgFiles, ...jpegFiles];
+      
+      // 过滤出今日的截图
+      const todayScreenshots = getTodayFiles(allImages);
+      
+      if (todayScreenshots.length > 0) {
+        console.log(`找到 ${todayScreenshots.length} 张今日截图（包括子目录）`);
+      }
+      
+      return todayScreenshots;
     } catch (error) {
       console.error('获取截图列表失败:', error.message);
       return [];
@@ -74,11 +84,15 @@ class ScreenshotManager {
     markdown += `共 ${screenshots.length} 张截图\n\n`;
 
     for (const screenshot of screenshots) {
-      const relativePath = path.relative(process.cwd(), screenshot.path);
+      // 使用绝对路径，确保在任何位置打开 Markdown 文件都能正确显示
+      const absolutePath = path.resolve(screenshot.path);
+      // 将 Windows 路径转换为文件协议格式 (file:///)，兼容各种 Markdown 查看器
+      // 例如: C:\Users\...\screenshot.png -> file:///C:/Users/.../screenshot.png
+      const fileProtocolPath = 'file:///' + absolutePath.replace(/\\/g, '/');
       const timestamp = formatDateTime(screenshot.mtime, 'HH:mm:ss');
       
       markdown += `- **${screenshot.name}** (${timestamp})\n`;
-      markdown += `  ![测试截图](${relativePath})\n\n`;
+      markdown += `  ![测试截图](${fileProtocolPath})\n\n`;
     }
 
     return markdown;

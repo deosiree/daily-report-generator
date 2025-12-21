@@ -99,6 +99,221 @@ npm start -- --generate
 npm test
 ```
 
+## 📖 npm 命令说明（学习代码必看）
+
+### 什么是 npm 命令？
+
+所有 `npm run xxx` 命令都定义在 **`package.json`** 文件中。这是 Node.js 项目的配置文件，就像项目的"说明书"。
+
+### 如何查看所有命令？
+
+在项目目录下运行：
+
+```bash
+npm run
+```
+
+这会列出所有可用的命令。
+
+### 项目中的命令列表
+
+打开 `package.json` 文件，找到 `"scripts"` 部分，就是所有命令的定义：
+
+```json
+{
+  "scripts": {
+    "start": "node src/index.js",                    // npm start
+    "dev": "nodemon src/index.js",                   // npm run dev
+    "test": "node src/test.js",                      // npm test
+    "setup-sharex": "node scripts/setup-sharex-path.js",  // npm run setup-sharex
+    "test-screenshots": "node scripts/test-screenshot-recursive.js"  // npm run test-screenshots
+  }
+}
+```
+
+### 命令详解
+
+| 命令 | 实际执行 | 作用 | 使用场景 |
+|------|----------|------|----------|
+| `npm start` | `node src/index.js` | 启动主程序 | 日常使用，启动监控服务 |
+| `npm run dev` | `nodemon src/index.js` | 开发模式启动 | 修改代码时使用，代码改动后自动重启 |
+| `npm test` | `node src/test.js` | 运行测试脚本 | 检查各个功能模块是否正常 |
+| `npm run setup-sharex` | `node scripts/setup-sharex-path.js` | 显示 ShareX 配置路径 | 配置截图工具时使用 |
+| `npm run test-screenshots` | `node scripts/test-screenshot-recursive.js` | 测试截图搜索功能 | 检查截图是否能被正确找到（包括子目录） |
+
+### 命令格式说明
+
+- **格式**：`"命令名": "实际执行的命令"`
+- **左边**：你输入的命令（如 `npm start`）
+- **右边**：实际执行的命令（如 `node src/index.js`）
+
+### 如何理解这些命令？
+
+1. **`npm start`** - 启动程序
+   - 执行：`node src/index.js`
+   - 作用：运行主程序，开始监控系统事件
+
+2. **`npm run dev`** - 开发模式
+   - 执行：`nodemon src/index.js`
+   - 作用：使用 nodemon 工具，代码修改后自动重启程序
+
+3. **`npm test`** - 测试
+   - 执行：`node src/test.js`
+   - 作用：运行测试脚本，检查功能是否正常
+
+4. **`npm run setup-sharex`** - ShareX 配置助手
+   - 执行：`node scripts/setup-sharex-path.js`
+   - 作用：显示 ShareX 截图工具需要的配置路径
+
+5. **`npm run test-screenshots`** - 测试截图搜索
+   - 执行：`node scripts/test-screenshot-recursive.js`
+   - 作用：测试是否能正确找到截图文件（包括子目录中的）
+
+### 如何添加新命令？
+
+如果你想添加新命令，只需要在 `package.json` 的 `"scripts"` 部分添加：
+
+```json
+{
+  "scripts": {
+    "start": "node src/index.js",
+    "新命令名": "要执行的命令"
+  }
+}
+```
+
+例如，添加一个清理临时文件的命令：
+
+```json
+{
+  "scripts": {
+    "start": "node src/index.js",
+    "clean": "rm -rf temp/*"
+  }
+}
+```
+
+然后就可以运行：`npm run clean`
+
+### 常用 npm 命令（不需要定义）
+
+这些是 npm 自带的命令，不需要在 package.json 中定义：
+
+- `npm install` - 安装项目依赖
+- `npm install 包名` - 安装新的软件包
+- `npm uninstall 包名` - 卸载软件包
+- `npm list` - 查看已安装的包
+- `npm update` - 更新所有包
+
+### 💡 学习提示
+
+- **查看命令定义**：打开 `package.json` 文件，找到 `"scripts"` 部分
+- **理解命令作用**：看右边实际执行的命令，就知道它在做什么
+- **修改命令**：直接编辑 `package.json` 文件即可（注意保持 JSON 格式正确）
+- **测试命令**：修改后可以直接运行测试，看效果
+
+## 🧪 测试生成功能
+
+### 快速测试
+
+如果你想测试日报生成功能，可以使用以下方法：
+
+#### 方法一：手动生成日报（推荐用于测试）
+
+```bash
+node src/generateReport.js
+```
+
+这会立即生成当日的日报，不依赖系统事件触发。
+
+**测试步骤**：
+
+1. **运行生成命令**
+   ```bash
+   node src/generateReport.js
+   ```
+
+2. **查看输出信息**
+   - 配置加载状态
+   - Git提交记录收集情况
+   - 截图收集情况
+   - 日报保存路径
+
+3. **查看生成的日报**
+   - 打开 `reports/日报_YYYY-MM-DD.md` 文件
+   - 检查内容是否正确
+
+#### 方法二：运行完整测试
+
+```bash
+npm test
+```
+
+这会测试所有模块的功能，包括：
+- 配置读取
+- Git提交收集
+- 截图收集
+- 日报生成
+
+#### 方法三：添加测试数据后再次测试
+
+1. **添加测试截图**
+   - 在 `screenshots` 目录中放入一些图片文件（.png 或 .jpg）
+   - 或运行截图脚本：
+     ```powershell
+     powershell -ExecutionPolicy Bypass -File scripts\screenshot.ps1
+     ```
+
+2. **确保Git仓库有提交记录**
+   - 检查配置的Git仓库路径是否正确
+   - 确认仓库中有今日的提交记录
+
+3. **重新生成日报**
+   ```bash
+   node src/generateReport.js
+   ```
+
+### 测试结果示例
+
+成功运行后，你会看到类似输出：
+
+```
+=== 日报自动生成工具 ===
+
+配置加载完成
+应用初始化完成
+
+开始生成日报...
+
+正在收集Git提交记录...
+收集到 1 个仓库的提交记录
+
+正在收集测试截图...
+收集到 2 张截图
+
+正在生成日报内容...
+日报已保存: reports\日报_2025-12-21.md
+
+✅ 日报生成完成: reports\日报_2025-12-21.md
+```
+
+### 常见测试问题
+
+**Q: Git提交记录为空？**
+- 检查 `config.json` 中的 `gitRepositories` 路径是否正确
+- 确认路径指向的是Git仓库（包含.git目录）
+- 确认今日有提交记录
+
+**Q: 截图未被收集？**
+- 确认截图文件在 `screenshots` 目录中
+- 确认文件修改时间是今日
+- 确认文件格式是 .png 或 .jpg
+
+**Q: 测试时报错？**
+- 确认已安装依赖：`npm install`
+- 检查Node.js版本：`node --version`（需要v14+）
+- 查看错误信息，参考"故障排除"部分
+
 ## 📸 截图功能
 
 ### 方法一：使用PowerShell脚本（推荐）
@@ -119,14 +334,49 @@ powershell -ExecutionPolicy Bypass -File scripts\screenshot.ps1
 1. 按下 `Win + Shift + S` 打开截图工具
 2. 截图后保存到配置的 `screenshotDir` 目录（默认为 `./screenshots`）
 
-### 方法三：其他截图工具
+### 方法三：使用 ShareX（推荐，功能强大）
+
+ShareX 是一款功能强大的截图和屏幕录制工具，支持自动保存到指定目录。
+
+#### 快速配置
+
+1. **获取配置路径**：
+   ```bash
+   npm run setup-sharex
+   ```
+   这会显示需要配置的路径信息。
+
+2. **配置 ShareX**：
+   - 打开 ShareX 设置（`Ctrl + ,`）
+   - 点击左侧菜单 "路径" (Paths)
+   - 在 "截图保存路径" 中填入显示的路径
+   - 文件名模式建议：`screenshot_%y-%mo-%d_%h-%mi-%s`
+   - 确保勾选 "保存截图到文件"
+
+3. **测试配置**：
+   - 使用 `Print Screen` 或 `Ctrl + Shift + S` 截图
+   - 检查截图是否保存到项目的 `screenshots` 目录
+
+📖 **详细配置指南**：查看 [SHAREX_SETUP.md](./SHAREX_SETUP.md)
+
+#### ShareX 优势
+
+- ✅ 功能丰富：支持全屏、区域、窗口截图
+- ✅ 自动保存：截图后自动保存到指定目录
+- ✅ 标注功能：内置编辑器，可添加标注、箭头等
+- ✅ 快捷键支持：自定义快捷键，快速截图
+- ✅ 批量操作：支持批量截图和上传
+
+### 方法四：其他截图工具
 
 使用任何截图工具，只需确保截图保存到配置的 `screenshotDir` 目录即可。
 
 **注意事项**：
 - 截图文件修改时间必须是今日才能被收集
-- 支持 `.png` 和 `.jpg` 格式
+- 支持 `.png`、`.jpg`、`.jpeg` 格式
+- **支持子目录**：截图可以保存在子目录中（如 `screenshots/2025-12/`），系统会自动递归搜索
 - 截图文件名建议包含时间戳，便于识别
+- 推荐使用绝对路径配置截图保存目录
 
 ## 📁 项目结构
 
@@ -145,7 +395,7 @@ daily-report-generator/
 │   ├── install.bat          # 自动安装脚本
 │   └── screenshot.ps1       # PowerShell截图脚本
 ├── config.json              # 配置文件
-├── package.json             # 项目配置文件
+├── package.json             # 项目配置文件（包含所有 npm 命令定义）
 ├── start.bat                # Windows启动脚本
 ├── README.md                # 本文件
 ├── USAGE.md                 # 详细使用说明
@@ -171,8 +421,10 @@ daily-report-generator/
    - 包含提交哈希、信息、作者、时间等
 
 4. **截图整理**
-   - 扫描配置的截图目录
+   - 递归扫描配置的截图目录及其所有子目录
+   - 自动识别子目录中的截图（如 `screenshots/2025-12/`）
    - 筛选出今日创建或修改的图片文件
+   - 支持 PNG、JPG、JPEG 格式
    - 按时间排序，最新的在前
 
 5. **日报生成**
@@ -249,14 +501,15 @@ daily-report-generator/
 ### 2. 截图未被收集
 
 **可能原因**：
-- 截图不在配置的目录中
+- 截图不在配置的目录或其子目录中
 - 截图文件的修改时间不是今日
-- 文件格式不支持（仅支持.png和.jpg）
+- 文件格式不支持（仅支持.png、.jpg、.jpeg）
 
 **解决方法**：
-- 确认截图保存在 `screenshotDir` 配置的目录
+- 确认截图保存在 `screenshotDir` 配置的目录或其子目录中
+- 系统会自动递归搜索所有子目录（如 `screenshots/2025-12/`）
 - 检查文件属性中的"修改日期"
-- 确认文件扩展名为 `.png` 或 `.jpg`
+- 确认文件扩展名为 `.png`、`.jpg` 或 `.jpeg`
 
 ### 3. 监控未触发
 
@@ -298,9 +551,11 @@ Set-ExecutionPolicy -ExecutionPolicy RemoteSigned -Scope CurrentUser
    - 可以在 `gitRepositories` 中配置多个项目
    - 每个项目的提交会分别列出
 
-3. **截图命名规范**
+3. **截图命名和存储规范**
    - 建议使用包含时间戳的命名：`test_2024-12-21_15-30-00.png`
    - 便于识别和排序
+   - **支持子目录存储**：截图可以按月份或日期组织到子目录中（如 `screenshots/2025-12/`），系统会自动识别
+   - ShareX 等工具可以配置自动按日期创建子目录
 
 4. **日报归档**
    - 定期备份 `reports/` 目录
