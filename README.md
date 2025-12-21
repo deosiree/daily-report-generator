@@ -400,8 +400,12 @@ daily-report-generator/
 ├── README.md                # 本文件
 ├── USAGE.md                 # 详细使用说明
 ├── reports/                 # 生成的日报目录（自动创建）
+│   └── .gitkeep            # 保留目录结构的占位文件
 └── screenshots/             # 截图保存目录（自动创建）
+    └── .gitkeep            # 保留目录结构的占位文件
 ```
+
+**注意**：截图和日报文件不会被提交到 Git，但目录结构会被保留。详见 [GITIGNORE_EXPLANATION.md](./GITIGNORE_EXPLANATION.md)
 
 ## 🔧 工作原理
 
@@ -560,6 +564,37 @@ Set-ExecutionPolicy -ExecutionPolicy RemoteSigned -Scope CurrentUser
 4. **日报归档**
    - 定期备份 `reports/` 目录
    - 可以按月份或项目分类归档
+
+## 🔒 Git 版本控制说明
+
+### .gitignore 配置
+
+项目已配置 `.gitignore`，确保：
+
+- ✅ **保留目录结构**：`screenshots/` 和 `reports/` 目录会被保留
+- ❌ **忽略文件内容**：截图和日报文件不会被提交到 Git
+- ✅ **保留源代码**：所有源代码文件正常跟踪
+
+**配置详情**：
+- 截图文件（`.png`, `.jpg`, `.jpeg` 等）会被忽略
+- 日报文件（`.md`）会被忽略
+- 目录结构通过 `.gitkeep` 文件保留
+
+📖 **详细说明**：查看 [GITIGNORE_EXPLANATION.md](./GITIGNORE_EXPLANATION.md)
+
+### 首次提交前
+
+如果目录中已有文件，需要清理 Git 跟踪：
+
+```bash
+# 移除已跟踪的截图和日报文件（但保留本地文件）
+git rm --cached screenshots/**/*.png screenshots/**/*.jpg
+git rm --cached reports/**/*.md
+
+# 提交 .gitignore 配置
+git add .gitignore screenshots/.gitkeep reports/.gitkeep
+git commit -m "配置 .gitignore，忽略截图和日报文件"
+```
 
 ## 📚 更多信息
 

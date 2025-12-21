@@ -1,8 +1,53 @@
+# 依赖目录
 node_modules/
-reports/
-screenshots/
+
+# 日志文件
 *.log
+logs/
+*.log.*
+
+# 截图目录 - 忽略所有文件，但保留目录结构
+# 忽略所有截图文件（png, jpg, jpeg 等）
+screenshots/**/*.png
+screenshots/**/*.jpg
+screenshots/**/*.jpeg
+screenshots/**/*.gif
+screenshots/**/*.bmp
+# 保留目录结构（通过 .gitkeep 文件）
+!screenshots/
+!screenshots/**/
+!screenshots/**/.gitkeep
+
+# 日报目录 - 忽略所有文件，但保留目录结构
+# 忽略所有日报文件
+reports/**/*.md
+reports/**/*.txt
+# 保留目录结构（通过 .gitkeep 文件）
+!reports/
+!reports/**/
+!reports/**/.gitkeep
+
+# 系统文件
 .DS_Store
-*.md
-!README.md
+Thumbs.db
+desktop.ini
+
+# IDE 配置（可选，根据需要取消注释）
+# .vscode/
+# .idea/
+# *.swp
+# *.swo
+
+# 临时文件
+*.tmp
+*.temp
+.cache/
+
+# 环境变量文件（如果使用）
+.env
+.env.local
+
+# 其他临时文件
+*.bak
+*.backup
 
