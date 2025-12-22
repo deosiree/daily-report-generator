@@ -1,4 +1,5 @@
 const simpleGit = require('simple-git');
+const fs = require('fs-extra');
 const path = require('path');
 const { formatDate } = require('./utils');
 
@@ -52,12 +53,67 @@ class GitCollector {
   }
 
   /**
-   * 收集所有仓库的提交记录
+   * 在给定路径下发现所有 Git 仓库
+   * 支持两种配置方式：
+   * 1）直接配置某个项目路径（该路径本身是 Git 仓库）
+   * 2）配置一个根目录（会自动扫描其子目录中的 Git 仓库）
+   */
+  async discoverGitRepos(paths = []) {
+    const repoSet = new Set();
+
+    for (const rawPath of paths) {
+      if (!rawPath) continue;
+
+      const basePath = path.resolve(rawPath);
+
+      try {
+        const stat = await fs.stat(basePath);
+        if (!stat.isDirectory()) {
+          continue;
+        }
+
+        // 情况一：当前目录本身是 Git 仓库
+        const git = simpleGit(basePath);
+        const isRepo = await git.checkIsRepo();
+        if (isRepo) {
+          repoSet.add(basePath);
+        }
+
+        // 情况二：扫描子目录，查找包含 .git 的目录（视为 Git 仓库）
+        const entries = await fs.readdir(basePath);
+        for (const entry of entries) {
+          const entryPath = path.join(basePath, entry);
+          try {
+            const entryStat = await fs.stat(entryPath);
+            if (!entryStat.isDirectory()) continue;
+
+            const gitDir = path.join(entryPath, '.git');
+            const hasGitDir = await fs.pathExists(gitDir);
+            if (hasGitDir) {
+              repoSet.add(entryPath);
+            }
+          } catch {
+            // 忽略无法访问的子目录
+          }
+        }
+      } catch {
+        // 忽略不存在或无法访问的路径
+      }
+    }
+
+    return Array.from(repoSet);
+  }
+
+  /**
+   * 收集所有仓库的提交记录（支持根目录自动扫描 Git 仓库）
    */
   async collectAllRepos(repoPaths) {
     const allCommits = [];
 
-    for (const repoPath of repoPaths) {
+    // 根据配置路径自动发现所有实际 Git 仓库
+    const discoveredRepos = await this.discoverGitRepos(repoPaths || []);
+
+    for (const repoPath of discoveredRepos) {
       const commits = await this.collectTodayCommits(repoPath);
       
       if (commits.length > 0) {

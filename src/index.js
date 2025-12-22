@@ -1,5 +1,4 @@
-const { readConfig, ensureDir, formatDateTime, isWorkingHours, isWorkDay } = require('./utils');
-const SystemMonitor = require('./monitor');
+const { readConfig, ensureDir, formatDateTime } = require('./utils');
 const gitCollector = require('./gitCollector');
 const ScreenshotManager = require('./screenshot');
 const ReportGenerator = require('./reportGenerator');
@@ -10,7 +9,6 @@ const ReportGenerator = require('./reportGenerator');
 class DailyReportApp {
   constructor() {
     this.config = null;
-    this.monitor = null;
     this.reportGenerated = false;
   }
 
@@ -74,62 +72,6 @@ class DailyReportApp {
     this.reportGenerated = true;
     return reportPath;
   }
-
-  /**
-   * 启动监控
-   */
-  startMonitoring() {
-    console.log('启动系统监控...\n');
-    console.log(`监控时间: 17:30 之后`);
-    console.log(`工作目录: ${process.cwd()}`);
-    console.log(`日报输出: ${this.config.reportOutputDir}`);
-    console.log(`截图目录: ${this.config.screenshotDir}`);
-    console.log('\n程序正在运行，等待触发条件...\n');
-    console.log('提示: 可以按 Ctrl+C 退出\n');
-
-    this.monitor = new SystemMonitor(async () => {
-      await this.generateReport();
-    });
-
-    this.monitor.start(this.config);
-
-    // 优雅退出
-    process.on('SIGINT', () => {
-      console.log('\n\n正在退出...');
-      if (this.monitor) {
-        this.monitor.stop();
-      }
-      process.exit(0);
-    });
-  }
-
-  /**
-   * 运行应用
-   */
-  async run() {
-    try {
-      await this.init();
-      
-      // 检查是否应该立即生成（用于测试）
-      const args = process.argv.slice(2);
-      if (args.includes('--generate') || args.includes('-g')) {
-        await this.generateReport();
-        return;
-      }
-
-      // 启动监控
-      this.startMonitoring();
-    } catch (error) {
-      console.error('应用运行错误:', error);
-      process.exit(1);
-    }
-  }
-}
-
-// 运行应用
-if (require.main === module) {
-  const app = new DailyReportApp();
-  app.run();
 }
 
 module.exports = DailyReportApp;

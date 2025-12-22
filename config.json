@@ -1,9 +1,9 @@
 {
   "workStartTime": "09:00",
-  "workEndTime": "17:30",
-  "workDays": [1, 2, 3, 4, 5],
+  "workEndTime": "00:00",
+  "workDays": [0, 1, 2, 3, 4, 5, 6],
   "gitRepositories": [
-    "C:/Users/huiyan/Documents/Repertory/christmas-tree"
+    "C:/Users/huiyan/Documents/Repertory"
   ],
   "reportOutputDir": "./reports",
   "screenshotDir": "./screenshots",

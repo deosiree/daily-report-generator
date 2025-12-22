@@ -2,10 +2,10 @@
   "name": "daily-report-generator",
   "version": "1.0.0",
   "description": "自动生成工作日日报的工具，记录代码提交、测试截图等信息",
-  "main": "src/index.js",
+  "main": "src/generateReport.js",
   "scripts": {
-    "start": "node src/index.js",
-    "dev": "nodemon src/index.js",
+    "start": "node src/generateReport.js",
+    "dev": "nodemon src/generateReport.js",
     "test": "node src/test.js",
     "setup-sharex": "node scripts/setup-sharex-path.js",
     "test-screenshots": "node scripts/test-screenshot-recursive.js",

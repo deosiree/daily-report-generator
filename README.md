@@ -56,40 +56,61 @@
    - `workStartTime`: 上班时间（例如 "09:00"）
    - `workEndTime`: 下班时间（例如 "17:30"），超过此时间才会触发
    - `workDays`: 工作日数组，1=周一，2=周二，...，5=周五
-   - `gitRepositories`: Git仓库路径数组，支持多个仓库
+   - `gitRepositories`: Git仓库路径数组，支持多种配置方式：
+     - 可以直接配置某个项目的路径（该路径本身是 Git 仓库）
+     - 也可以配置一个**根目录**（程序会自动扫描其子目录中的 Git 仓库）
+   - `gitRepositories`: Git 仓库路径数组，可以是：
+     - 单个项目路径，例如：`C:/Users/huiyan/Documents/Repertory/my-project`
+     - 一个根目录，例如：`C:/Users/huiyan/Documents/Repertory`（程序会自动扫描该目录下所有包含 `.git` 的子目录）
    - `reportOutputDir`: 日报输出目录（相对路径）
    - `screenshotDir`: 截图保存目录（相对路径）
 
 ## 🚀 使用方法
 
-### 方式一：自动监控模式（推荐）
+> 说明：当前版本 **不再使用后台自动监控**，所有日报生成都采用“显式触发”的方式，更稳定、可控。
 
-**启动监控服务**：
+### 方式一：手动生成日报（最简单）
+
+在项目根目录执行：
 
 ```bash
 npm start
 ```
 
-或双击 `start.bat` 文件
-
-程序会持续运行在后台，监控系统事件。当满足以下条件时会自动生成日报：
-- ✅ 当前时间 >= 17:30
-- ✅ 是工作日（周一到周五）
-- ✅ 检测到系统事件（睡眠/息屏/关机）
-
-### 方式二：手动生成日报
-
-如果需要在非下班时间测试或手动生成日报：
+等同于：
 
 ```bash
 node src/generateReport.js
 ```
 
-或
+适用场景：
+- 下班时手动生成日报
+- 任何时间想临时看一下当日日报
+
+### 方式二：自定义“锁屏并生成日报”快捷键（推荐）
+
+如果系统监控方式在你的环境下无法可靠捕捉锁屏事件，可以使用**显式调用脚本**的方式，把“生成日报”和“锁屏”绑在同一个快捷键上，效果更稳定。
+
+1. 使用脚本（已提供）：
 
 ```bash
-npm start -- --generate
+scripts\lock-and-report.bat
 ```
+
+2. 配置方法：
+
+- 为 `scripts\lock-and-report.bat` 创建桌面快捷方式
+- 在快捷方式属性中设置快捷键（如 `Ctrl+Alt+L`）
+- 以后按下这个快捷键时，脚本会执行：
+  1. `node src/generateReport.js` 先生成当日日报
+  2. 调用 `rundll32.exe user32.dll,LockWorkStation` 锁定屏幕
+
+3. 优势：
+
+- ✅ 不依赖复杂的系统事件监听（兼容性更好）
+- ✅ 每次你主动锁屏时，都能**确定**触发日报生成
+- ✅ 日志输出直接在终端窗口中可见，方便排查问题
+
 
 ### 方式三：运行测试
 
@@ -122,11 +143,12 @@ npm run
 ```json
 {
   "scripts": {
-    "start": "node src/index.js",                    // npm start
-    "dev": "nodemon src/index.js",                   // npm run dev
+    "start": "node src/generateReport.js",           // npm start
+    "dev": "nodemon src/generateReport.js",          // npm run dev
     "test": "node src/test.js",                      // npm test
     "setup-sharex": "node scripts/setup-sharex-path.js",  // npm run setup-sharex
-    "test-screenshots": "node scripts/test-screenshot-recursive.js"  // npm run test-screenshots
+    "test-screenshots": "node scripts/test-screenshot-recursive.js",  // npm run test-screenshots
+    "test-screenshot-path": "node scripts/test-screenshot-path.js"   // npm run test-screenshot-path
   }
 }
 ```
@@ -135,11 +157,12 @@ npm run
 
 | 命令 | 实际执行 | 作用 | 使用场景 |
 |------|----------|------|----------|
-| `npm start` | `node src/index.js` | 启动主程序 | 日常使用，启动监控服务 |
-| `npm run dev` | `nodemon src/index.js` | 开发模式启动 | 修改代码时使用，代码改动后自动重启 |
+| `npm start` | `node src/generateReport.js` | 立即生成当日日报 | 下班时手动生成日报 |
+| `npm run dev` | `nodemon src/generateReport.js` | 开发模式启动 | 调试日报生成逻辑时使用 |
 | `npm test` | `node src/test.js` | 运行测试脚本 | 检查各个功能模块是否正常 |
 | `npm run setup-sharex` | `node scripts/setup-sharex-path.js` | 显示 ShareX 配置路径 | 配置截图工具时使用 |
 | `npm run test-screenshots` | `node scripts/test-screenshot-recursive.js` | 测试截图搜索功能 | 检查截图是否能被正确找到（包括子目录） |
+| `npm run test-screenshot-path` | `node scripts/test-screenshot-path.js` | 查看截图路径和 Markdown 格式 | 调试截图显示问题 |
 
 ### 命令格式说明
 
@@ -149,13 +172,13 @@ npm run
 
 ### 如何理解这些命令？
 
-1. **`npm start`** - 启动程序
-   - 执行：`node src/index.js`
-   - 作用：运行主程序，开始监控系统事件
+1. **`npm start`** - 立即生成日报
+   - 执行：`node src/generateReport.js`
+   - 作用：读取当日 Git 提交和截图，生成一份 Markdown 日报
 
 2. **`npm run dev`** - 开发模式
-   - 执行：`nodemon src/index.js`
-   - 作用：使用 nodemon 工具，代码修改后自动重启程序
+   - 执行：`nodemon src/generateReport.js`
+   - 作用：在你修改代码时自动重跑生成逻辑，方便调试
 
 3. **`npm test`** - 测试
    - 执行：`node src/test.js`
