@@ -1,7 +1,7 @@
 {
-  "workStartTime": "09:00",
-  "workEndTime": "00:00",
-  "workDays": [0, 1, 2, 3, 4, 5, 6],
+  "workStartTime": "08:30",
+  "workEndTime": "17:30",
+  "workDays": [1, 2, 3, 4, 5],
   "gitRepositories": [
     "C:/Users/huiyan/Documents/Repertory"
   ],
