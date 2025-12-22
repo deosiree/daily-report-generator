@@ -22,15 +22,18 @@ class GitCollector {
       }
 
       const today = formatDate();
+      const yesterday = formatDate(new Date(Date.now() - 24 * 60 * 60 * 1000));
       const tomorrow = formatDate(new Date(Date.now() + 24 * 60 * 60 * 1000));
 
       // 获取今日的提交记录
+      // 注意：simple-git 需要使用 '--since' / '--until' 形式，否则会生成类似
+      // "since=2025-12-22" 这样的参数，导致 Git 报错 ambiguous argument
       const log = await git.log({
-        since: today,
-        until: tomorrow,
+        '--since': today+" 00:00",
+        '--until': tomorrow+" 00:00",
         '--stat': null
       });
-
+    
       return log.all.map(commit => ({
         hash: commit.hash.substring(0, 7),
         message: commit.message,
