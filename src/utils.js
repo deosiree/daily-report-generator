@@ -205,6 +205,61 @@ function calculateWorkAndOvertimeHours(startTime, endTime) {
   };
 }
 
+/**
+ * 读取今日添加的文字内容（notes 目录）
+ * @param {string} notesDir - 文字保存目录
+ * @returns {Array<{time:string, source:string, content:string}>}
+ */
+async function getTodayNotes(notesDir) {
+  const notes = [];
+  const today = formatDate();
+  const todayDir = path.join(notesDir, today);
+
+  try {
+    if (!(await fs.pathExists(todayDir))) {
+      return notes;
+    }
+
+    const files = await getFilesInDir(todayDir, '.txt');
+    files.sort();
+
+    for (const file of files) {
+      try {
+        const content = await fs.readFile(file, 'utf-8');
+        const lines = content.split('\n');
+        let time = '';
+        let source = '';
+        let text = '';
+        let started = false;
+
+        for (const line of lines) {
+          if (line.startsWith('时间:')) {
+            time = line.replace('时间:', '').trim();
+          } else if (line.startsWith('来源:')) {
+            source = line.replace('来源:', '').trim();
+          } else if (line.startsWith('内容:')) {
+            const part = line.replace('内容:', '').trim();
+            if (part) text = part;
+            started = true;
+          } else if (started) {
+            text += '\n' + line;
+          }
+        }
+
+        if (text.trim()) {
+          notes.push({ time, source, content: text });
+        }
+      } catch (error) {
+        // 忽略单个文件读取失败
+      }
+    }
+  } catch (error) {
+    console.warn(`读取文字目录失败: ${notesDir}`, error.message);
+  }
+
+  return notes;
+}
+
 module.exports = {
   formatDateTime,
   formatDate,
@@ -217,7 +272,8 @@ module.exports = {
   getFilesInDirRecursive,
   getTodayFiles,
   calculateWorkDuration,
-  calculateWorkAndOvertimeHours
+  calculateWorkAndOvertimeHours,
+  getTodayNotes
 };
 
 

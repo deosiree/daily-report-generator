@@ -18,6 +18,7 @@ class ReportGenerator {
       workEndTime,
       commitsByRepo,
       screenshots,
+      notes = [],
       issues = [],
       tomorrowPlans = []
     } = data;
@@ -67,6 +68,18 @@ class ReportGenerator {
       markdown += screenshotManager.formatScreenshotsToMarkdown(screenshots);
     } else {
       markdown += '**今日无测试截图**\n\n';
+    }
+
+    // 添加的文字
+    markdown += '## 📝 添加的文字\n\n';
+    if (notes && notes.length > 0) {
+      for (const note of notes) {
+        const time = note.time || formatDateTime();
+        const source = note.source ? `（来源：${note.source}）` : '';
+        markdown += `**${time} ${source}**\n\n${note.content}\n\n---\n\n`;
+      }
+    } else {
+      markdown += '（无）\n\n';
     }
 
     // 遇到的问题

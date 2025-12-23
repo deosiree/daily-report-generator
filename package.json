@@ -7,6 +7,7 @@
     "start": "node src/generateReport.js",
     "dev": "nodemon src/generateReport.js",
     "test": "node src/test.js",
+    "clipboard:once": "node scripts/clipboard-once.js",
     "setup-sharex": "node scripts/setup-sharex-path.js",
     "test-screenshots": "node scripts/test-screenshot-recursive.js",
     "test-screenshot-path": "node scripts/test-screenshot-path.js"

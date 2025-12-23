@@ -27,6 +27,18 @@ reports/**/*.txt
 !reports/**/
 !reports/**/.gitkeep
 
+# notes 目录 - 忽略所有文字文件，但保留目录结构
+notes/**/*.txt
+notes/**/*.md
+notes/**/*.log
+notes/**/*.json
+notes/**/*.yaml
+notes/**/*.yml
+# 保留目录结构（通过 .gitkeep 文件）
+!notes/
+!notes/**/
+!notes/**/.gitkeep
+
 # 系统文件
 .DS_Store
 Thumbs.db

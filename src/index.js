@@ -1,7 +1,8 @@
-const { readConfig, ensureDir, formatDateTime } = require('./utils');
+const { readConfig, ensureDir, formatDateTime, getTodayNotes } = require('./utils');
 const gitCollector = require('./gitCollector');
 const ScreenshotManager = require('./screenshot');
 const ReportGenerator = require('./reportGenerator');
+const path = require('path');
 
 /**
  * 主程序入口
@@ -56,13 +57,18 @@ class DailyReportApp {
     const screenshots = await this.screenshotManager.getTodayScreenshots();
     console.log(`收集到 ${screenshots.length} 张截图\n`);
 
+    // 收集文字内容
+    const notesDir = path.join(process.cwd(), 'notes');
+    const notes = await getTodayNotes(notesDir);
+
     // 生成日报内容
     console.log('正在生成日报内容...');
     const reportContent = this.reportGenerator.generateReport({
       workStartTime,
       workEndTime,
       commitsByRepo,
-      screenshots
+      screenshots,
+      notes
     });
 
     // 保存日报
