@@ -1,5 +1,5 @@
 const path = require('path');
-const { formatDate, formatDateTime, writeFile, readConfig } = require('./utils');
+const { formatDate, formatDateTime, writeFile, readConfig, calculateWorkAndOvertimeHours } = require('./utils');
 
 /**
  * 日报生成器
@@ -25,9 +25,14 @@ class ReportGenerator {
     const today = formatDate();
     const now = formatDateTime();
 
+    // 计算上班时间和加班时间
+    const { workHours, overtimeHours } = calculateWorkAndOvertimeHours(workStartTime, workEndTime);
+
     let markdown = `# ${this.config.reportTemplate.title} - ${today}\n\n`;
     markdown += `**生成时间**: ${now}\n\n`;
     markdown += `**工作时间**: ${workStartTime} - ${workEndTime}\n\n`;
+    markdown += `**上班时间**: ${workHours}小时\n\n`;
+    markdown += `**加班时间**: ${overtimeHours}小时\n\n`;
     markdown += '---\n\n';
 
     // 工作内容

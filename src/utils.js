@@ -172,6 +172,39 @@ function calculateWorkDuration(startTime, endTime, workStartTime = '09:00') {
   return `${hours}小时${minutes}分钟`;
 }
 
+/**
+ * 计算上班时间和加班时间
+ * @param {string} startTime - 上班时间，格式 "HH:mm"
+ * @param {string} endTime - 下班时间，格式 "HH:mm"
+ * @returns {Object} { workHours: 上班时间(小时，精度0.5), overtimeHours: 加班时间(小时，精度0.5) }
+ */
+function calculateWorkAndOvertimeHours(startTime, endTime) {
+  // 解析时间字符串
+  const [startHour, startMinute] = startTime.split(':').map(Number);
+  const [endHour, endMinute] = endTime.split(':').map(Number);
+  
+  // 转换为分钟数
+  const startMinutes = startHour * 60 + startMinute;
+  const endMinutes = endHour * 60 + endMinute;
+  
+  // 计算总分钟数（考虑跨天情况）
+  let totalMinutes = endMinutes - startMinutes;
+  if (totalMinutes < 0) {
+    totalMinutes += 24 * 60; // 跨天情况
+  }
+  
+  // 转换为小时，精度为0.5小时（四舍五入到最近的0.5）
+  const workHours = Math.round(totalMinutes / 30) * 0.5;
+  
+  // 计算加班时间 = 上班时间 - 8小时
+  const overtimeHours = Math.round((workHours - 8) * 2) * 0.5;
+  
+  return {
+    workHours,
+    overtimeHours
+  };
+}
+
 module.exports = {
   formatDateTime,
   formatDate,
@@ -183,7 +216,8 @@ module.exports = {
   getFilesInDir,
   getFilesInDirRecursive,
   getTodayFiles,
-  calculateWorkDuration
+  calculateWorkDuration,
+  calculateWorkAndOvertimeHours
 };
 
 
