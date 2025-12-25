@@ -2,7 +2,7 @@
  * 测试递归截图搜索功能
  */
 
-const ScreenshotManager = require('../src/screenshot');
+const ScreenshotManager = require('../../src/screenshot');
 const path = require('path');
 const fs = require('fs-extra');
 

@@ -27,13 +27,16 @@ class ReportGenerator {
     const now = formatDateTime();
 
     // 计算上班时间和加班时间
-    const { workHours, overtimeHours } = calculateWorkAndOvertimeHours(workStartTime, workEndTime);
+    const { morningHours, afternoonHours, workHours, overtimeHours, workHoursAll } = calculateWorkAndOvertimeHours(workStartTime, workEndTime);
 
     let markdown = `# ${this.config.reportTemplate.title} - ${today}\n\n`;
     markdown += `**生成时间**: ${now}\n\n`;
-    markdown += `**工作时间**: ${workStartTime} - ${workEndTime}\n\n`;
-    markdown += `**上班时间**: ${workHours}小时\n\n`;
+    markdown += `**时间区间**: ${workStartTime} ~ ${workEndTime}\n\n`;
+    markdown += `**上午时间**: ${morningHours}小时\n\n`;
+    markdown += `**下午时间**: ${afternoonHours}小时\n\n`;
     markdown += `**加班时间**: ${overtimeHours}小时\n\n`;
+    markdown += `**正常工作时间**: ${workHours}小时（上午时间 + 下午时间）\n\n`;
+    markdown += `**总工作时间**: ${workHoursAll}小时（正常工作时间 + 加班时间）\n\n`;
     markdown += '---\n\n';
 
     // 工作内容

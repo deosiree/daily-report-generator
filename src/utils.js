@@ -176,7 +176,7 @@ function calculateWorkDuration(startTime, endTime, workStartTime = '09:00') {
  * 计算上班时间和加班时间
  * @param {string} startTime - 上班时间，格式 "HH:mm"
  * @param {string} endTime - 下班时间，格式 "HH:mm"
- * @returns {Object} { workHours: 上班时间(小时，精度0.5), overtimeHours: 加班时间(小时，精度0.5) }
+ * @returns {Object} { morningHours: 上午时间, afternoonHours: 下午时间, workHours: 正常工作时间, overtimeHours: 加班时间, workHoursAll: 总工作时间 }
  */
 function calculateWorkAndOvertimeHours(startTime, endTime) {
   // 解析时间字符串
@@ -187,21 +187,45 @@ function calculateWorkAndOvertimeHours(startTime, endTime) {
   const startMinutes = startHour * 60 + startMinute;
   const endMinutes = endHour * 60 + endMinute;
   
-  // 计算总分钟数（考虑跨天情况）
-  let totalMinutes = endMinutes - startMinutes;
-  if (totalMinutes < 0) {
-    totalMinutes += 24 * 60; // 跨天情况
+  // 固定时间点（分钟数）
+  const morningEndMinutes = 12 * 60 + 30; // 12:30
+  const afternoonStartMinutes = 13 * 60 + 30; // 13:30
+  const overtimeStartMinutes = 18 * 60 + 30; // 18:30
+  const afternoonMaxMinutes = 17 * 60 + 30; // 17:30（下午最晚4小时）
+  
+  // 计算上午时间：max(0, (12:30 - startTime) / 30 * 0.5)
+  // 先计算分钟差，然后转换为小时（精度0.5小时，使用floor：29分钟=0小时，59分钟=0.5小时）
+  const morningMinutesDiff = morningEndMinutes - startMinutes;
+  const morningHours = Math.max(0, Math.floor(morningMinutesDiff / 30) * 0.5);
+  
+  // 计算下午时间：min(4, max(0, (endTime - 13:30) / 30 * 0.5))
+  // 如果 endTime <= 13:30，下午时间为0；如果 endTime > 17:30，下午时间最多4小时
+  let afternoonMinutesDiff = endMinutes - afternoonStartMinutes;
+  if (afternoonMinutesDiff < 0) {
+    afternoonMinutesDiff = 0;
   }
+  const afternoonHoursCalc = Math.floor(afternoonMinutesDiff / 30) * 0.5;
+  const afternoonHours = Math.min(4, Math.max(0, afternoonHoursCalc));
   
-  // 转换为小时，精度为0.5小时（四舍五入到最近的0.5）
-  const workHours = Math.round(totalMinutes / 30) * 0.5;
+  // 计算加班时间：max(0, (endTime - 18:30) / 30 * 0.5)
+  let overtimeMinutesDiff = endMinutes - overtimeStartMinutes;
+  if (overtimeMinutesDiff < 0) {
+    overtimeMinutesDiff = 0;
+  }
+  const overtimeHours = Math.max(0, Math.floor(overtimeMinutesDiff / 30) * 0.5);
   
-  // 计算加班时间 = 上班时间 - 8小时
-  const overtimeHours = Math.round((workHours - 8) * 2) * 0.5;
+  // 正常工作时间 = 上午时间 + 下午时间
+  const workHours = morningHours + afternoonHours;
+  
+  // 总工作时间 = 正常工作时间 + 加班时间
+  const workHoursAll = workHours + overtimeHours;
   
   return {
+    morningHours,
+    afternoonHours,
     workHours,
-    overtimeHours
+    overtimeHours,
+    workHoursAll
   };
 }
 

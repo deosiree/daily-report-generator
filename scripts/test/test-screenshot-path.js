@@ -2,7 +2,7 @@
  * 测试截图路径格式
  */
 
-const ScreenshotManager = require('../src/screenshot');
+const ScreenshotManager = require('../../src/screenshot');
 const path = require('path');
 const fs = require('fs-extra');
 

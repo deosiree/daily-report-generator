@@ -1,12 +1,12 @@
 /**
- * 测试脚本
+ * 综合测试脚本
  * 用于测试各个模块的功能
  */
 
-const { readConfig } = require('./utils');
-const gitCollector = require('./gitCollector');
-const ScreenshotManager = require('./screenshot');
-const ReportGenerator = require('./reportGenerator');
+const { readConfig } = require('../../src/utils');
+const gitCollector = require('../../src/gitCollector');
+const ScreenshotManager = require('../../src/screenshot');
+const ReportGenerator = require('../../src/reportGenerator');
 
 async function test() {
   console.log('开始测试...\n');
