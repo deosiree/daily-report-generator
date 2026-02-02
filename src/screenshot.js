@@ -2,6 +2,7 @@ const screenshot = require('screenshot-desktop');
 const fs = require('fs-extra');
 const path = require('path');
 const { formatDateTime, ensureDir, getFilesInDirRecursive, getTodayFiles } = require('./utils');
+const { IMAGE_EXTENSIONS, FILE_PROTOCOL_PREFIX } = require('./constants');
 
 /**
  * 截图功能模块
@@ -26,7 +27,7 @@ class ScreenshotManager {
       await this.init();
 
       if (!filename) {
-        filename = `screenshot_${formatDateTime(new Date(), 'YYYY-MM-DD_HH-mm-ss')}.png`;
+        filename = `screenshot_${formatDateTime(new Date(), 'YYYY-MM-DD_HH-mm-ss')}${IMAGE_EXTENSIONS[0]}`;
       }
 
       const filePath = path.join(this.screenshotDir, filename);
@@ -53,9 +54,9 @@ class ScreenshotManager {
       await this.init();
       
       // 递归搜索所有子目录中的图片文件
-      const pngFiles = await getFilesInDirRecursive(this.screenshotDir, '.png');
-      const jpgFiles = await getFilesInDirRecursive(this.screenshotDir, '.jpg');
-      const jpegFiles = await getFilesInDirRecursive(this.screenshotDir, '.jpeg');
+      const pngFiles = await getFilesInDirRecursive(this.screenshotDir, IMAGE_EXTENSIONS[0]);
+      const jpgFiles = await getFilesInDirRecursive(this.screenshotDir, IMAGE_EXTENSIONS[1]);
+      const jpegFiles = await getFilesInDirRecursive(this.screenshotDir, IMAGE_EXTENSIONS[2]);
       const allImages = [...pngFiles, ...jpgFiles, ...jpegFiles];
       
       // 过滤出今日的截图
@@ -86,9 +87,8 @@ class ScreenshotManager {
     for (const screenshot of screenshots) {
       // 使用绝对路径，确保在任何位置打开 Markdown 文件都能正确显示
       const absolutePath = path.resolve(screenshot.path);
-      // 将 Windows 路径转换为文件协议格式 (file:///)，兼容各种 Markdown 查看器
-      // 例如: C:\Users\...\screenshot.png -> file:///C:/Users/.../screenshot.png
-      const fileProtocolPath = 'file:///' + absolutePath.replace(/\\/g, '/');
+      // 将 Windows 路径转换为文件协议格式，兼容各种 Markdown 查看器
+      const fileProtocolPath = FILE_PROTOCOL_PREFIX + absolutePath.replace(/\\/g, '/');
       const timestamp = formatDateTime(screenshot.mtime, 'HH:mm:ss');
       
       markdown += `- **${screenshot.name}** (${timestamp})\n`;
@@ -100,4 +100,18 @@ class ScreenshotManager {
 }
 
 module.exports = ScreenshotManager;
+
+
+
+
+
+
+
+
+
+
+
+
+
+
 

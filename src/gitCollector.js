@@ -2,6 +2,7 @@ const simpleGit = require('simple-git');
 const fs = require('fs-extra');
 const path = require('path');
 const { formatDate } = require('./utils');
+const { HOURS_PER_DAY, MILLIS_PER_MINUTE, MILLIS_PER_HOUR, DIR_GIT } = require('./constants');
 
 /**
  * Git提交记录收集器
@@ -22,8 +23,8 @@ class GitCollector {
       }
 
       const today = formatDate();
-      const yesterday = formatDate(new Date(Date.now() - 24 * 60 * 60 * 1000));
-      const tomorrow = formatDate(new Date(Date.now() + 24 * 60 * 60 * 1000));
+      const yesterday = formatDate(new Date(Date.now() - HOURS_PER_DAY * MILLIS_PER_HOUR));
+      const tomorrow = formatDate(new Date(Date.now() + HOURS_PER_DAY * MILLIS_PER_HOUR));
 
       // 获取今日的提交记录
       // 注意：simple-git 需要使用 '--since' / '--until' 形式，否则会生成类似
@@ -90,7 +91,7 @@ class GitCollector {
             const entryStat = await fs.stat(entryPath);
             if (!entryStat.isDirectory()) continue;
 
-            const gitDir = path.join(entryPath, '.git');
+            const gitDir = path.join(entryPath, DIR_GIT);
             const hasGitDir = await fs.pathExists(gitDir);
             if (hasGitDir) {
               repoSet.add(entryPath);
@@ -193,4 +194,18 @@ class GitCollector {
 }
 
 module.exports = new GitCollector();
+
+
+
+
+
+
+
+
+
+
+
+
+
+
 

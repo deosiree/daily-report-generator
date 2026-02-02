@@ -1,0 +1,43 @@
+[
+  {
+    "repository": "test-project",
+    "path": "/test/project",
+    "commits": [
+      {
+        "hash": "abc1234",
+        "message": "Initial commit",
+        "author": "Test User",
+        "date": "2026-01-19 10:00:00 +0000",
+        "files": [
+          { "status": "A", "file": "index.js" },
+          { "status": "A", "file": "package.json" }
+        ]
+      },
+      {
+        "hash": "def5678",
+        "message": "Add feature X",
+        "author": "Test User",
+        "date": "2026-01-19 14:30:00 +0000",
+        "files": [
+          { "status": "M", "file": "index.js" },
+          { "status": "A", "file": "feature.js" }
+        ]
+      }
+    ]
+  },
+  {
+    "repository": "another-project",
+    "path": "/test/another-project",
+    "commits": [
+      {
+        "hash": "ghi9012",
+        "message": "Fix bug in login",
+        "author": "Another User",
+        "date": "2026-01-19 11:00:00 +0000",
+        "files": [
+          { "status": "M", "file": "login.js" }
+        ]
+      }
+    ]
+  }
+]

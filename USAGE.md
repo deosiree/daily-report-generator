@@ -229,3 +229,17 @@ Set-ExecutionPolicy -ExecutionPolicy RemoteSigned -Scope CurrentUser
 3. 截图需要手动保存或使用快捷键，程序不会自动截图
 4. 日报生成后可以手动编辑补充内容
 
+
+
+
+
+
+
+
+
+
+
+
+
+
+

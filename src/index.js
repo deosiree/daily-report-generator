@@ -3,6 +3,7 @@ const gitCollector = require('./gitCollector');
 const ScreenshotManager = require('./screenshot');
 const ReportGenerator = require('./reportGenerator');
 const path = require('path');
+const { DIR_NOTES } = require('./constants');
 
 /**
  * 主程序入口
@@ -58,7 +59,7 @@ class DailyReportApp {
     console.log(`收集到 ${screenshots.length} 张截图\n`);
 
     // 收集文字内容
-    const notesDir = path.join(process.cwd(), 'notes');
+    const notesDir = path.join(process.cwd(), DIR_NOTES);
     const notes = await getTodayNotes(notesDir);
 
     // 生成日报内容
@@ -81,4 +82,18 @@ class DailyReportApp {
 }
 
 module.exports = DailyReportApp;
+
+
+
+
+
+
+
+
+
+
+
+
+
+
 
