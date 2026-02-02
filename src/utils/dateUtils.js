@@ -1,4 +1,5 @@
 const dayjs = require('dayjs');
+const { isWorkday: isChineseWorkday } = require('chinese-workday');
 const {
   DEFAULT_WORK_START_TIME,
   FUZZY_TIME_DEFAULT,
@@ -51,11 +52,45 @@ function isWorkingHours(config) {
 }
 
 /**
- * 判断是否是工作日
+ * 判断是否是工作日（仅根据周几）
  */
 function isWorkDay(config) {
   const dayOfWeek = new Date().getDay();
   return config.workDays.includes(dayOfWeek);
+}
+
+/**
+ * 判断是否是周末或法定节假日（使用中国日历，含调休）
+ * @param {Date|string} date - 日期
+ * @returns {boolean} true=周末或节假日
+ */
+function isWeekendOrHoliday(date = new Date()) {
+  const dateStr = dayjs(date).format('YYYY-MM-DD');
+  return !isChineseWorkday(dateStr);
+}
+
+/** 最小时间单位（分钟），用于加班止时间取整 */
+const OVERTIME_SLOT_MINUTES = 30;
+
+/**
+ * 模糊时间 + 向下取整到 0.5h + 1 分钟（用于加班结束时间）
+ * 规则：实际时间 + 模糊时间 → 向下取整到 0.5h 边界 → +1min
+ * 如 19:15 未达 19:30 → 19:00 + 1min = 19:01；19:26 → 达 19:30 → 19:30 + 1min = 19:31
+ * @param {string} timeStr - 时间 "HH:mm" 或 "HH:mm:ss"
+ * @param {number} fuzzyMinutes - 模糊间隔（分钟）
+ * @returns {string} "HH:mm:ss" 格式
+ */
+function applyFuzzyTimePlus1(timeStr, fuzzyMinutes = 5) {
+  const parts = timeStr.split(':');
+  const hours = parseInt(parts[0], 10) || 0;
+  const minutes = parseInt(parts[1], 10) || 0;
+  const totalMinutes = hours * MINUTES_PER_HOUR + minutes;
+  const withFuzzy = totalMinutes + fuzzyMinutes;
+  const roundedDown = Math.floor(withFuzzy / OVERTIME_SLOT_MINUTES) * OVERTIME_SLOT_MINUTES;
+  const plus1 = roundedDown + 1;
+  const h = Math.floor(plus1 / MINUTES_PER_HOUR) % 24;
+  const m = plus1 % MINUTES_PER_HOUR;
+  return `${String(h).padStart(2, '0')}:${String(m).padStart(2, '0')}:00`;
 }
 
 /**
@@ -79,40 +114,58 @@ function calculateWorkDuration(startTime, endTime, workStartTime = DEFAULT_WORK_
  * 计算上班时间和加班时间
  * @param {string} startTime - 上班时间，格式 "HH:mm"
  * @param {string} endTime - 下班时间，格式 "HH:mm"
- * @returns {Object} { morningHours, afternoonHours, workHours, overtimeHours, workHoursAll }
+ * @param {Object} options - 可选 { config, date }
+ *   - config: 含 overtimeStartWorkday, overtimeStartWeekend（默认 18:30, 11:00）
+ *   - date: 用于判断是否周末/节假日
+ * @returns {Object} { morningHours, afternoonHours, workHours, overtimeHours, workHoursAll, isWeekendOrHoliday }
  */
-function calculateWorkAndOvertimeHours(startTime, endTime) {
+function calculateWorkAndOvertimeHours(startTime, endTime, options = {}) {
+  const config = options.config || {};
+  const date = options.date || new Date();
+
+  const overtimeStartWorkday = config.overtimeStartWorkday || '18:30';
+  const overtimeStartWeekend = config.overtimeStartWeekend || '11:00';
+
+  const [owdH, owdM] = overtimeStartWorkday.split(':').map(Number);
+  const [owkH, owkM] = overtimeStartWeekend.split(':').map(Number);
+  const overtimeStartWorkdayMinutes = owdH * MINUTES_PER_HOUR + owdM;
+  const overtimeStartWeekendMinutes = owkH * MINUTES_PER_HOUR + owkM;
+
+  const isWeekendOrHolidayDay = isWeekendOrHoliday(date);
+  const overtimeStartMinutes = isWeekendOrHolidayDay ? overtimeStartWeekendMinutes : overtimeStartWorkdayMinutes;
+
   // 解析时间字符串
   const [startHour, startMinute] = startTime.split(':').map(Number);
   const [endHour, endMinute] = endTime.split(':').map(Number);
 
-  // 转换为分钟数
   const startMinutes = startHour * MINUTES_PER_HOUR + startMinute;
   const endMinutes = endHour * MINUTES_PER_HOUR + endMinute;
 
-  // 计算上午时间
-  const actualMorningEndMinutes = Math.min(MORNING_END_MINUTES, endMinutes);
-  const morningMinutesDiff = actualMorningEndMinutes - startMinutes;
-  const morningHoursCalc = Math.floor(morningMinutesDiff / TIME_PRECISION_MINUTES) * TIME_PRECISION_HOURS;
-  const morningHours = Math.min(MORNING_MAX_HOURS, Math.max(0, morningHoursCalc));
+  let morningHours = 0;
+  let afternoonHours = 0;
+  let overtimeHours = 0;
 
-  // 计算下午时间
-  const actualAfternoonStartMinutes = Math.max(AFTERNOON_START_MINUTES, startMinutes);
-  const afternoonMinutesDiff = endMinutes - actualAfternoonStartMinutes;
-  const afternoonHoursCalc = Math.floor(afternoonMinutesDiff / TIME_PRECISION_MINUTES) * TIME_PRECISION_HOURS;
-  const afternoonHours = Math.min(AFTERNOON_MAX_HOURS, Math.max(0, afternoonHoursCalc));
+  if (isWeekendOrHolidayDay) {
+    // 周末/法定节假日：整天都是加班时间
+    const overtimeMinutesDiff = Math.max(0, endMinutes - overtimeStartMinutes);
+    overtimeHours = Math.floor(overtimeMinutesDiff / TIME_PRECISION_MINUTES) * TIME_PRECISION_HOURS;
+  } else {
+    // 工作日：正常计算上午、下午、加班
+    const actualMorningEndMinutes = Math.min(MORNING_END_MINUTES, endMinutes);
+    const morningMinutesDiff = actualMorningEndMinutes - startMinutes;
+    morningHours = Math.min(MORNING_MAX_HOURS, Math.max(0,
+      Math.floor(morningMinutesDiff / TIME_PRECISION_MINUTES) * TIME_PRECISION_HOURS));
 
-  // 计算加班时间
-  let overtimeMinutesDiff = endMinutes - OVERTIME_START_MINUTES;
-  if (overtimeMinutesDiff < 0) {
-    overtimeMinutesDiff = 0;
+    const actualAfternoonStartMinutes = Math.max(AFTERNOON_START_MINUTES, startMinutes);
+    const afternoonMinutesDiff = endMinutes - actualAfternoonStartMinutes;
+    afternoonHours = Math.min(AFTERNOON_MAX_HOURS, Math.max(0,
+      Math.floor(afternoonMinutesDiff / TIME_PRECISION_MINUTES) * TIME_PRECISION_HOURS));
+
+    const overtimeMinutesDiff = Math.max(0, endMinutes - overtimeStartMinutes);
+    overtimeHours = Math.floor(overtimeMinutesDiff / TIME_PRECISION_MINUTES) * TIME_PRECISION_HOURS;
   }
-  const overtimeHours = Math.max(0, Math.floor(overtimeMinutesDiff / TIME_PRECISION_MINUTES) * TIME_PRECISION_HOURS);
 
-  // 正常工作时间 = 上午时间 + 下午时间
   const workHours = morningHours + afternoonHours;
-
-  // 总工作时间 = 正常工作时间 + 加班时间
   const workHoursAll = workHours + overtimeHours;
 
   return {
@@ -120,7 +173,9 @@ function calculateWorkAndOvertimeHours(startTime, endTime) {
     afternoonHours,
     workHours,
     overtimeHours,
-    workHoursAll
+    workHoursAll,
+    isWeekendOrHoliday: isWeekendOrHolidayDay,
+    overtimeStartMinutes
   };
 }
 
@@ -129,6 +184,8 @@ module.exports = {
   formatDate,
   isWorkingHours,
   isWorkDay,
+  isWeekendOrHoliday,
+  applyFuzzyTimePlus1,
   calculateWorkDuration,
   calculateWorkAndOvertimeHours
 };

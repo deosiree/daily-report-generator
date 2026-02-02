@@ -2,6 +2,7 @@ const { readConfig, ensureDir, formatDateTime, getTodayNotes } = require('./util
 const gitCollector = require('./gitCollector');
 const ScreenshotManager = require('./screenshot');
 const ReportGenerator = require('./reportGenerator');
+const { fillOvertimeForm, clearLastMonthReportOfOlderRecords } = require('./overtimeForm');
 const path = require('path');
 const { DIR_NOTES } = require('./constants');
 
@@ -75,6 +76,18 @@ class DailyReportApp {
     // 保存日报
     const reportPath = await this.reportGenerator.saveReport(reportContent);
     console.log(`\n✅ 日报生成完成: ${reportPath}\n`);
+
+    // 填写加班申请表
+    try {
+      const overtimePath = await fillOvertimeForm(this.config, workEndTime);
+      console.log(`✅ 加班申请表已更新: ${overtimePath}\n`);
+
+      if (process.argv.includes('-lastmonth')) {
+        await clearLastMonthReportOfOlderRecords(this.config);
+      }
+    } catch (err) {
+      console.warn('⚠️ 加班申请表填写失败:', err.message);
+    }
 
     this.reportGenerated = true;
     return reportPath;

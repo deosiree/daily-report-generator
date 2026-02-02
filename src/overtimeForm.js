@@ -1,0 +1,275 @@
+/**
+ * 加班申请表填写模块
+ * 在月报加班申请单中登记当日工时
+ * 使用 ExcelJS 以保留原有样式（合并单元格、加粗、居中等）
+ */
+
+const path = require('path');
+const fs = require('fs-extra');
+const ExcelJS = require('exceljs');
+const dayjs = require('dayjs');
+const { isWeekendOrHoliday, applyFuzzyTimePlus1 } = require('./utils/dateUtils');
+const { OVERTIME_FORM_TABLE_DEFAULTS } = require('./constants');
+
+/**
+ * 日期转 Excel 序列号
+ */
+function dateToExcelSerial(date) {
+  const d = dayjs(date);
+  const excelEpoch = new Date(1899, 11, 30);
+  return Math.round((d.toDate() - excelEpoch) / 86400000);
+}
+
+/**
+ * 时间字符串转 Excel 小数（0-1 表示一天中的比例）
+ */
+function timeToExcelFraction(timeStr) {
+  const parts = timeStr.split(':');
+  const h = parseInt(parts[0], 10) || 0;
+  const m = parseInt(parts[1], 10) || 0;
+  const s = parseInt(parts[2], 10) || 0;
+  return (h * 3600 + m * 60 + s) / 86400;
+}
+
+/**
+ * 从 ExcelJS 单元格获取日期
+ */
+function getDateFromCell(cell) {
+  if (!cell || cell.value == null) return null;
+  const v = cell.value;
+  if (typeof v === 'number') {
+    const excelEpoch = new Date(1899, 11, 30);
+    const d = new Date(excelEpoch.getTime() + v * 86400000);
+    return dayjs(d);
+  }
+  if (v instanceof Date) return dayjs(v);
+  if (typeof v === 'string') {
+    const parsed = dayjs(v, ['YYYY/M/D', 'YYYY-MM-DD', 'M/D/YYYY']);
+    return parsed.isValid() ? parsed : null;
+  }
+  return null;
+}
+
+/**
+ * 获取本月加班申请单路径，不存在则从模板创建
+ * - .xlsx 模板：直接 fs.copy 以完整保留样式
+ * - .xls 模板：需转换，会丢失样式（建议改用 .xlsx 模板）
+ */
+async function ensureMonthOvertimeFile(monthReportDir, templateFileName, currentMonth) {
+  const templatePath = path.join(monthReportDir, templateFileName);
+  const targetFileName = `${currentMonth}月加班申请单.xlsx`;
+  const targetPath = path.join(monthReportDir, targetFileName);
+
+  if (!(await fs.pathExists(targetPath))) {
+    if (!(await fs.pathExists(templatePath))) {
+      throw new Error(`模板文件不存在: ${templatePath}`);
+    }
+    const ext = path.extname(templateFileName).toLowerCase();
+    if (ext === '.xlsx') {
+      await fs.copy(templatePath, targetPath);
+      console.log(`已从模板复制（保留样式）: ${targetFileName}`);
+    } else {
+      const xlsxPath = templatePath.replace(/\.xls$/i, '.xlsx');
+      if (await fs.pathExists(xlsxPath)) {
+        await fs.copy(xlsxPath, targetPath);
+        console.log(`已从 .xlsx 模板复制（保留样式）: ${targetFileName}`);
+      } else {
+        const XLSX = require('xlsx');
+        const wb = XLSX.readFile(templatePath, { cellDates: false, cellNF: false });
+        XLSX.writeFile(wb, targetPath, { bookType: 'xlsx' });
+        console.warn(`已从 .xls 模板转换: ${targetFileName}（建议将模板另存为 .xlsx 以保留样式）`);
+      }
+    }
+  }
+
+  return targetPath;
+}
+
+/**
+ * 找到应填写目标行
+ * - 存在本月记录且连续：本月最后一天下一行
+ * - 不存在本月记录，或本月数据在其他月份之后（如误写入）：从第8行开始，需先清除旧数据
+ * @returns {{ targetRow: number, lastRowWithDate: number, isNewMonth: boolean }}
+ */
+function findTargetRow(worksheet, currentMonth, table) {
+  const { dateCol, dataStartRow } = table;
+  const rowCount = worksheet.rowCount || worksheet.dimensions?.bottom || 100;
+  let lastRowOfCurrentMonth = -1;
+  let firstRowOfCurrentMonth = -1;
+  let lastRowWithDate = -1;
+
+  for (let r = dataStartRow; r < rowCount; r++) {
+    const cell = worksheet.getCell(r + 1, dateCol + 1);
+    const dateVal = getDateFromCell(cell);
+
+    if (!dateVal || !dateVal.isValid()) continue;
+
+    lastRowWithDate = r;
+    const cellMonth = dateVal.month() + 1;
+    if (cellMonth === currentMonth) {
+      if (firstRowOfCurrentMonth < 0) firstRowOfCurrentMonth = r;
+      lastRowOfCurrentMonth = r;
+    }
+  }
+
+  const hasCurrentMonth = lastRowOfCurrentMonth >= 0;
+  const currentMonthStartsAtTop = hasCurrentMonth && firstRowOfCurrentMonth === dataStartRow;
+
+  if (currentMonthStartsAtTop) {
+    return { targetRow: lastRowOfCurrentMonth + 1, lastRowWithDate, isNewMonth: false };
+  }
+  return { targetRow: dataStartRow, lastRowWithDate, isNewMonth: lastRowWithDate >= dataStartRow };
+}
+
+/**
+ * 本月最后一天：整行删除目标行之后的其他月份行，从下往上删
+ */
+function deleteOldMonthRowsBelow(worksheet, targetRow, currentMonth, table) {
+  const { dateCol } = table;
+  const rowCount = worksheet.rowCount || worksheet.dimensions?.bottom || 200;
+  const rowsToDelete = [];
+
+  for (let r = targetRow + 1; r < rowCount; r++) {
+    const cellA = worksheet.getCell(r + 1, 1);
+    const aVal = String(cellA.value || '');
+    if (aVal.includes('申请人') || aVal.includes('部门经理') || aVal.includes('分管副总')) continue;
+
+    const cell = worksheet.getCell(r + 1, dateCol + 1);
+    const dateVal = getDateFromCell(cell);
+    if (dateVal && dateVal.isValid()) {
+      const cellMonth = dateVal.month() + 1;
+      if (cellMonth !== currentMonth) rowsToDelete.push(r);
+    }
+  }
+
+  for (const r of rowsToDelete.sort((a, b) => b - a)) {
+    worksheet.spliceRows(r + 1, 1);
+  }
+}
+
+/**
+ * 填写加班申请表
+ * @param {Object} config - 配置
+ * @param {string} workEndTime - 实际下班时间 "HH:mm" 或 "HH:mm:ss"
+ * @returns {Promise<string>} 保存的文件路径
+ */
+async function fillOvertimeForm(config, workEndTime) {
+  const now = new Date();
+  const today = dayjs(now);
+  const currentMonth = today.month() + 1;
+  const isLastDayOfMonth = today.date() === today.daysInMonth();
+
+  const overtimeFormConfig = config.overtimeForm || {};
+  const monthReportDir = path.resolve(process.cwd(), overtimeFormConfig.monthReportDir || './reports/月报');
+  const templateFileName = overtimeFormConfig.templateFileName || '1月加班申请单.xls';
+  const sheetName = overtimeFormConfig.sheetName || '加班申请单';
+  const table = { ...OVERTIME_FORM_TABLE_DEFAULTS, ...overtimeFormConfig };
+
+  await fs.ensureDir(monthReportDir);
+
+  const filePath = await ensureMonthOvertimeFile(monthReportDir, templateFileName, currentMonth);
+
+  const workbook = new ExcelJS.Workbook();
+  await workbook.xlsx.readFile(filePath);
+
+  const worksheet = workbook.getWorksheet(sheetName);
+  if (!worksheet) {
+    throw new Error(`工作表 "${sheetName}" 不存在，可用: ${workbook.worksheets.map(ws => ws.name).join(', ')}`);
+  }
+
+  const { targetRow } = findTargetRow(worksheet, currentMonth, table);
+
+  const fuzzyTime = config.fuzzyTime ?? 5;
+  const overtimeStartWorkday = config.overtimeStartWorkday || '18:30';
+  const overtimeStartWeekend = config.overtimeStartWeekend || '11:00';
+
+  const isWeekendHoliday = isWeekendOrHoliday(now);
+  const startTimeStr = isWeekendHoliday ? overtimeStartWeekend : overtimeStartWorkday;
+  const endTimeStr = applyFuzzyTimePlus1(workEndTime, fuzzyTime);
+
+  const dateSerial = dateToExcelSerial(today);
+  const startFraction = timeToExcelFraction(startTimeStr);
+  const endFraction = timeToExcelFraction(endTimeStr);
+
+  const setCell = (row, col, value, defaultNumFmt) => {
+    const cell = worksheet.getCell(row + 1, col + 1);
+    const fmt = cell.numFmt || defaultNumFmt;
+    cell.value = value;
+    if (fmt) cell.numFmt = fmt;
+  };
+
+  setCell(targetRow, table.dateCol, dateSerial, 'yyyy/m/d');
+  setCell(targetRow, table.startColPredict, startFraction, 'h:mm:ss');
+  setCell(targetRow, table.endColPredict, endFraction, 'h:mm:ss');
+  setCell(targetRow, table.startColActual, startFraction, 'h:mm:ss');
+  setCell(targetRow, table.endColActual, endFraction, 'h:mm:ss');
+
+  if (isLastDayOfMonth) {
+    deleteOldMonthRowsBelow(worksheet, targetRow, currentMonth, table);
+  }
+
+  await workbook.xlsx.writeFile(filePath);
+
+  console.log(`加班申请表已更新: ${filePath} (${sheetName} 第${targetRow + 1}行)`);
+  return filePath;
+}
+
+/**
+ * 清理指定月份报表中属于「上上个月」的行（仅 -lastmonth 时调用）
+ */
+async function clearLastMonthReportOfOlderRecords(config) {
+  const overtimeFormConfig = config.overtimeForm || {};
+  const monthReportDir = path.resolve(process.cwd(), overtimeFormConfig.monthReportDir || './reports/月报');
+  const sheetName = overtimeFormConfig.sheetName || '加班申请单';
+  const table = { ...OVERTIME_FORM_TABLE_DEFAULTS, ...overtimeFormConfig };
+
+  const now = dayjs();
+  const lastMonth = now.subtract(1, 'month');
+  const monthBeforeLast = lastMonth.subtract(1, 'month');
+  const lastMonthNum = lastMonth.month() + 1;
+  const monthBeforeLastNum = monthBeforeLast.month() + 1;
+
+  const filePath = path.join(monthReportDir, `${lastMonthNum}月加班申请单.xlsx`);
+  if (!(await fs.pathExists(filePath))) {
+    console.log(`上月报表不存在，跳过: ${filePath}`);
+    return;
+  }
+
+  const workbook = new ExcelJS.Workbook();
+  await workbook.xlsx.readFile(filePath);
+  const worksheet = workbook.getWorksheet(sheetName);
+  if (!worksheet) return;
+
+  const rowCount = worksheet.rowCount || 200;
+  const rowsToDelete = [];
+
+  for (let r = table.dataStartRow; r < rowCount; r++) {
+    const cellA = worksheet.getCell(r + 1, 1);
+    const aVal = String(cellA.value || '');
+    if (aVal.includes('申请人') || aVal.includes('部门经理') || aVal.includes('分管副总')) continue;
+
+    const dateCell = worksheet.getCell(r + 1, table.dateCol + 1);
+    const dateVal = getDateFromCell(dateCell);
+    if (dateVal && dateVal.isValid()) {
+      const cellMonth = dateVal.month() + 1;
+      if (cellMonth === monthBeforeLastNum) rowsToDelete.push(r);
+    }
+  }
+
+  for (const r of rowsToDelete.sort((a, b) => b - a)) {
+    worksheet.spliceRows(r + 1, 1);
+  }
+
+  if (rowsToDelete.length > 0) {
+    await workbook.xlsx.writeFile(filePath);
+    console.log(`上月报表已清理上上月记录: ${filePath} (删除${rowsToDelete.length}行)`);
+  }
+}
+
+module.exports = {
+  fillOvertimeForm,
+  clearLastMonthReportOfOlderRecords,
+  dateToExcelSerial,
+  timeToExcelFraction,
+  applyFuzzyTimePlus1
+};

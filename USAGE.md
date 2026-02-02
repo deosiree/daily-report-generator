@@ -33,9 +33,20 @@ scripts\install.bat
 ```
 
 **配置说明**：
-- `workStartTime`: 上班时间
+- `workStartTime`: 上班时间（如 "08:30"）
 - `workEndTime`: 下班时间（超过此时间才会触发）
+- `fuzzyTime`: 模糊时间（分钟），下班前该分钟内即可触发，默认 5
 - `workDays`: 工作日数组，1=周一，2=周二，...，5=周五
+- `overtimeStartWorkday`: 工作日加班开始时间，默认 "18:30"
+- `overtimeStartWeekend`: 周末/法定节假日加班开始时间，默认 "11:00"
+- `overtimeForm`: 加班申请表配置
+  - `monthReportDir`: 月报目录，默认 "./reports/月报"
+  - `templateFileName`: 模板文件名（如 "1月加班申请单.xls"）
+  - `sheetName`: 工作表名，默认 "加班申请单"
+  - `dateCol`: 日期列索引（0-based，B=1）
+  - `startColPredict`/`endColPredict`: 预定起/止列
+  - `startColActual`/`endColActual`: 实际起/止列
+  - `dataStartRow`: 数据起始行（0-based）
 - `gitRepositories`: Git仓库路径数组
 - `reportOutputDir`: 日报输出目录
 - `screenshotDir`: 截图保存目录
@@ -56,10 +67,10 @@ npm start
 node src/generateReport.js
 ```
 
-或
+带 `-lastmonth` 时，填完当月报表后，会额外清理上月报表中的上上月工时记录：
 
 ```bash
-npm start -- --generate
+node src/generateReport.js -lastmonth
 ```
 
 ## 功能说明
@@ -92,6 +103,17 @@ npm start -- --generate
 1. 使用 Windows 自带的截图工具（Win + Shift + S）
 2. 保存到 `screenshots` 目录
 3. 或使用提供的 PowerShell 脚本（见下文）
+
+### 加班申请表
+
+生成日报时，会自动在当月加班申请单中登记当日工时：
+- **路径**：`reports/月报/{本月}月加班申请单.xlsx`
+- **创建规则**：若当月加班申请表不存在，则从模板复制。**为保留样式**（合并单元格、加粗、居中、日期时间格式等），请将模板保存为 `.xlsx` 格式；若模板为 `1月加班申请单.xls`，可在同目录放置 `1月加班申请单.xlsx`，程序会优先使用
+- **日期**：本日
+- **起**：工作日 18:30，周末/法定节假日 11:00（可配置）
+- **止**：实际下班时间 + 模糊时间（5 分钟）后向下取整到 0.5h 边界 +1 分钟
+
+周末与法定节假日按整天加班计算，以 `overtimeStartWeekend` 为起点。
 
 ### 日报格式
 

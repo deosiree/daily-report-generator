@@ -8,11 +8,11 @@
 const DEFAULT_WORK_START_TIME = '09:00';
 const DEFAULT_WORK_END_TIME = '17:30';
 
-// 固定时间点（分钟数，用于计算）
+// 固定时间点（分钟数，用于计算）- 可被 config 覆盖
 const MORNING_END_MINUTES = 12 * 60 + 30;      // 12:30 - 上午结束
 const AFTERNOON_START_MINUTES = 13 * 60 + 30;  // 13:30 - 下午开始
-const AFTERNOON_MAX_MINUTES = 17 * 60 + 30;     // 17:30 - 下午最晚时间
-const OVERTIME_START_MINUTES = 18 * 60 + 30;    // 18:30 - 加班开始时间
+const AFTERNOON_MAX_MINUTES = 17 * 60 + 30;    // 17:30 - 下午最晚时间
+const OVERTIME_START_MINUTES = 18 * 60 + 30;   // 18:30 - 工作日加班开始
 
 // 时间计算常量
 const MINUTES_PER_HOUR = 60;
@@ -56,6 +56,18 @@ const DIR_REPORTS = 'reports';
 // ==================== 文件编码 ====================
 
 const FILE_ENCODING = 'utf-8';
+
+// ==================== 加班申请表结构（可被 config.overtimeForm 覆盖） ====================
+
+const OVERTIME_FORM_TABLE_DEFAULTS = {
+  dateCol: 1,
+  startColPredict: 4,
+  endColPredict: 5,
+  startColActual: 8,
+  endColActual: 9,
+  dataStartRow: 7,
+  dataColumns: [1, 4, 5, 8, 9]
+};
 
 // ==================== 其他 ====================
 
@@ -109,6 +121,9 @@ module.exports = {
   
   // 文件编码
   FILE_ENCODING,
+  
+  // 加班申请表结构默认值
+  OVERTIME_FORM_TABLE_DEFAULTS,
   
   // 其他
   FILE_PROTOCOL_PREFIX

@@ -4,6 +4,8 @@ const {
   formatDate,
   isWorkingHours,
   isWorkDay,
+  isWeekendOrHoliday,
+  applyFuzzyTimePlus1,
   calculateWorkDuration,
   calculateWorkAndOvertimeHours
 } = require('./dateUtils');
@@ -25,6 +27,8 @@ module.exports = {
   formatDate,
   isWorkingHours,
   isWorkDay,
+  isWeekendOrHoliday,
+  applyFuzzyTimePlus1,
   calculateWorkDuration,
   calculateWorkAndOvertimeHours,
   

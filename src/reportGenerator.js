@@ -26,8 +26,10 @@ class ReportGenerator {
     const today = formatDate();
     const now = formatDateTime();
 
-    // 计算上班时间和加班时间
-    const { morningHours, afternoonHours, workHours, overtimeHours, workHoursAll } = calculateWorkAndOvertimeHours(workStartTime, workEndTime);
+    // 计算上班时间和加班时间（支持周末/法定节假日整天加班）
+    const { morningHours, afternoonHours, workHours, overtimeHours, workHoursAll } = calculateWorkAndOvertimeHours(
+      workStartTime, workEndTime, { config: this.config, date: new Date() }
+    );
 
     let markdown = `# ${this.config.reportTemplate.title} - ${today}\n\n`;
     markdown += `**生成时间**: ${now}\n\n`;
