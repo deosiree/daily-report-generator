@@ -35,6 +35,8 @@ const testCases = [
   { start: '08:30', end: '19:30', desc: '9小时（1小时加班）' },
   { start: '09:00', end: '12:00', desc: '3.5小时（上午）' },
   { start: '09:00', end: '17:30', desc: '7.5小时（正常工作时间）' },
+  { start: '08:30', end: '07:30', desc: '0小时（正常工作时间）' },
+  { start: '08:30', end: '08:29', desc: '0小时（正常工作时间）' },
 ];
 
 let passCount = 0;
