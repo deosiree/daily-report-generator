@@ -1,4 +1,4 @@
-const { readConfig, ensureDir, formatDateTime, getTodayNotes } = require('./utils');
+const { readConfig, ensureDir, formatDateTime, formatDate, getTodayNotes } = require('./utils');
 const gitCollector = require('./gitCollector');
 const ScreenshotManager = require('./screenshot');
 const ReportGenerator = require('./reportGenerator');
@@ -42,12 +42,21 @@ class DailyReportApp {
   /**
    * 生成日报
    */
-  async generateReport() {
+  async generateReport(options = {}) {
     console.log('开始生成日报...\n');
 
-    const now = new Date();
-    const workStartTime = this.config.workStartTime;
-    const workEndTime = formatDateTime(now, 'HH:mm');
+    // 处理 mock 参数
+    let targetDate = new Date();
+    if (options.mockDate) {
+      const normalized = String(options.mockDate).replace(/[./]/g, '-');
+      const parsed = new Date(normalized);
+      if (!isNaN(parsed.getTime())) {
+        targetDate = parsed;
+      }
+    }
+
+    const workStartTime = options.mockStart || this.config.workStartTime;
+    const workEndTime = options.mockEnd || formatDateTime(targetDate, 'HH:mm');
 
     // 收集Git提交记录
     console.log('正在收集Git提交记录...');
@@ -70,7 +79,10 @@ class DailyReportApp {
       workEndTime,
       commitsByRepo,
       screenshots,
-      notes
+      notes,
+      targetDate,
+      reportDate: formatDate(targetDate, 'YYYY-MM-DD'),
+      generatedAt: formatDateTime(targetDate)
     });
 
     // 保存日报

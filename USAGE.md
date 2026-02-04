@@ -32,7 +32,7 @@ scripts\install.bat
 }
 ```
 
-**配置说明**：
+**配置说明**（关键字段）：
 - `workStartTime`: 上班时间（如 "08:30"）
 - `workEndTime`: 下班时间（超过此时间才会触发）
 - `fuzzyTime`: 模糊时间（分钟），下班前该分钟内即可触发，默认 5
@@ -48,7 +48,9 @@ scripts\install.bat
   - `startColActual`/`endColActual`: 实际起/止列
   - `dataStartRow`: 数据起始行（0-based）
 - `gitRepositories`: Git仓库路径数组
-- `reportOutputDir`: 日报输出目录
+- `reportOutputDir`: 报告基础目录，默认 `./reports`
+  - 日报：`reports/日报/[年]年/[月]月/日报_YYYY-MM-DD.md`
+  - 月报：`reports/月报/[年]年/月报_YYYY-MM.md`
 - `screenshotDir`: 截图保存目录
 
 ### 3. 运行
@@ -67,10 +69,27 @@ npm start
 node src/generateReport.js
 ```
 
+支持 mock 当日上下班时间和日期，方便测试周末/节假日等场景：
+
+```bash
+# 模拟 2026-02-20 这一天，上班 08:00，下班 18:56
+node src/generateReport.js --mockStart 08:00 --mockEnd 18:56 --mockDate 2026.02.20
+```
+
 带 `-lastmonth` 时，填完当月报表后，会额外清理上月报表中的上上月工时记录：
 
 ```bash
 node src/generateReport.js -lastmonth
+```
+
+#### 方式三：手动生成月报（汇总当月所有日报）
+
+```bash
+# 生成本月月报
+node src/generateMonthlyReport.js
+
+# 或指定年月（例如：生成 2026-02 的月报）
+node src/generateMonthlyReport.js 2026 2
 ```
 
 ## 功能说明

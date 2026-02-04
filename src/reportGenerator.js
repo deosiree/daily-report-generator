@@ -1,5 +1,5 @@
 const path = require('path');
-const { formatDate, formatDateTime, writeFile, readConfig, calculateWorkAndOvertimeHours } = require('./utils');
+const { formatDate, formatDateTime, writeFile, calculateWorkAndOvertimeHours } = require('./utils');
 
 /**
  * 日报生成器
@@ -20,15 +20,21 @@ class ReportGenerator {
       screenshots,
       notes = [],
       issues = [],
-      tomorrowPlans = []
+      tomorrowPlans = [],
+      targetDate,
+      reportDate,
+      generatedAt
     } = data;
 
-    const today = formatDate();
-    const now = formatDateTime();
+    const baseDate = targetDate || new Date();
+    const today = reportDate || formatDate(baseDate, 'YYYY-MM-DD');
+    const now = generatedAt || formatDateTime(baseDate);
 
     // 计算上班时间和加班时间（支持周末/法定节假日整天加班）
     const { morningHours, afternoonHours, workHours, overtimeHours, workHoursAll } = calculateWorkAndOvertimeHours(
-      workStartTime, workEndTime, { config: this.config, date: new Date() }
+      workStartTime,
+      workEndTime,
+      { config: this.config, date: baseDate }
     );
 
     let markdown = `# ${this.config.reportTemplate.title} - ${today}\n\n`;
@@ -124,7 +130,13 @@ class ReportGenerator {
       filename = `日报_${today}.md`;
     }
 
-    const filePath = path.join(this.config.reportOutputDir, filename);
+    // 路径规则：reports\日报\[当前年份]年\[当前月份]月\日报_YYYY-MM-DD.md
+    const now = new Date();
+    const yearDir = `${now.getFullYear()}年`;
+    const monthDir = `${now.getMonth() + 1}月`;
+    const baseDir = path.join(this.config.reportOutputDir, '日报', yearDir, monthDir);
+
+    const filePath = path.join(baseDir, filename);
     await writeFile(filePath, content, 'utf-8');
 
     console.log(`日报已保存: ${filePath}`);

@@ -13,11 +13,12 @@ const { OVERTIME_FORM_TABLE_DEFAULTS } = require('./constants');
 
 /**
  * 日期转 Excel 序列号
+ * 注意：必须使用向下取整，否则带有时间部分时，下午/晚上的时间会被四舍五入到“下一天”
  */
 function dateToExcelSerial(date) {
-  const d = dayjs(date);
+  const d = dayjs(date).startOf('day'); // 去掉时间部分，避免跨天误差
   const excelEpoch = new Date(1899, 11, 30);
-  return Math.round((d.toDate() - excelEpoch) / 86400000);
+  return Math.floor((d.toDate() - excelEpoch) / 86400000);
 }
 
 /**
@@ -87,16 +88,26 @@ async function ensureMonthOvertimeFile(monthReportDir, templateFileName, current
 
 /**
  * 找到应填写目标行
+ * - 若当日已存在记录：直接返回该行（覆盖原记录）
  * - 存在本月记录且连续：本月最后一天下一行
  * - 不存在本月记录，或本月数据在其他月份之后（如误写入）：从第8行开始，需先清除旧数据
- * @returns {{ targetRow: number, lastRowWithDate: number, isNewMonth: boolean }}
+ * @param {Excel.Worksheet} worksheet
+ * @param {number} currentMonth 当前月份（1-12）
+ * @param {Object} table 表结构配置
+ * @param {dayjs.Dayjs} today 今日（用于匹配“当日记录”）
+ * @returns {{ targetRow: number, lastRowWithDate: number, isNewMonth: boolean, usedTodayRow: boolean }}
  */
-function findTargetRow(worksheet, currentMonth, table) {
+function findTargetRow(worksheet, currentMonth, table, today) {
   const { dateCol, dataStartRow } = table;
   const rowCount = worksheet.rowCount || worksheet.dimensions?.bottom || 100;
   let lastRowOfCurrentMonth = -1;
   let firstRowOfCurrentMonth = -1;
   let lastRowWithDate = -1;
+  let todayRow = -1;
+  let todayDate = today.date();
+  let todayYear = today.year();
+  let todayMonth = today.month() + 1;
+  console.log(`today:${todayYear}-${todayMonth}-${todayDate}`);
 
   for (let r = dataStartRow; r < rowCount; r++) {
     const cell = worksheet.getCell(r + 1, dateCol + 1);
@@ -105,20 +116,43 @@ function findTargetRow(worksheet, currentMonth, table) {
     if (!dateVal || !dateVal.isValid()) continue;
 
     lastRowWithDate = r;
+    const cellDate = dateVal.date();
     const cellMonth = dateVal.month() + 1;
+    const cellYear = dateVal.year();
+
     if (cellMonth === currentMonth) {
       if (firstRowOfCurrentMonth < 0) firstRowOfCurrentMonth = r;
       lastRowOfCurrentMonth = r;
+
+      // 若该行日期与 today 完全相同，则优先覆盖这一行
+      console.log(`cellDay:${cellYear}-${cellMonth}-${cellDate}`);
+      // console.log("与今日比较：today:", today, "\n",
+      //   "cellYear:", cellYear, "\n",
+      //   "dateVal.date() === today.date()", dateVal.date() === today.date(), "\n", "today.date()", today.date(), "\n", "dateVal.date()", dateVal.date(), "\n",
+      //   "cellYear === today.year()", cellYear === today.year(), "\n");
+      if (today && dateVal.date() === today.date() && cellYear === today.year()) {
+        todayRow = r;
+      }
     }
+  }
+
+  // 优先：如果今天已经有记录，则返回该行用于覆盖
+  if (todayRow >= 0) {
+    return { targetRow: todayRow, lastRowWithDate, isNewMonth: false, usedTodayRow: true };
   }
 
   const hasCurrentMonth = lastRowOfCurrentMonth >= 0;
   const currentMonthStartsAtTop = hasCurrentMonth && firstRowOfCurrentMonth === dataStartRow;
 
   if (currentMonthStartsAtTop) {
-    return { targetRow: lastRowOfCurrentMonth + 1, lastRowWithDate, isNewMonth: false };
+    return { targetRow: lastRowOfCurrentMonth + 1, lastRowWithDate, isNewMonth: false, usedTodayRow: false };
   }
-  return { targetRow: dataStartRow, lastRowWithDate, isNewMonth: lastRowWithDate >= dataStartRow };
+  return {
+    targetRow: dataStartRow,
+    lastRowWithDate,
+    isNewMonth: lastRowWithDate >= dataStartRow,
+    usedTodayRow: false
+  };
 }
 
 /**
@@ -156,6 +190,7 @@ function deleteOldMonthRowsBelow(worksheet, targetRow, currentMonth, table) {
 async function fillOvertimeForm(config, workEndTime) {
   const now = new Date();
   const today = dayjs(now);
+  console.log(`today传参:${today.year()}-${today.month() + 1}-${today.date()}`);
   const currentMonth = today.month() + 1;
   const isLastDayOfMonth = today.date() === today.daysInMonth();
 
@@ -177,7 +212,7 @@ async function fillOvertimeForm(config, workEndTime) {
     throw new Error(`工作表 "${sheetName}" 不存在，可用: ${workbook.worksheets.map(ws => ws.name).join(', ')}`);
   }
 
-  const { targetRow } = findTargetRow(worksheet, currentMonth, table);
+  const { targetRow, lastRowWithDate, usedTodayRow } = findTargetRow(worksheet, currentMonth, table, today);
 
   const fuzzyTime = config.fuzzyTime ?? 5;
   const overtimeStartWorkday = config.overtimeStartWorkday || '18:30';
@@ -210,7 +245,21 @@ async function fillOvertimeForm(config, workEndTime) {
 
   await workbook.xlsx.writeFile(filePath);
 
-  console.log(`加班申请表已更新: ${filePath} (${sheetName} 第${targetRow + 1}行)`);
+  // 记录调试信息：上一条记录日期 & 本次是否覆盖当日行
+  let lastDateStr = '无';
+  if (lastRowWithDate >= 0) {
+    const lastDateCell = worksheet.getCell(lastRowWithDate + 1, table.dateCol + 1);
+    const lastDateVal = getDateFromCell(lastDateCell);
+    if (lastDateVal && lastDateVal.isValid()) {
+      lastDateStr = lastDateVal.format('YYYY/MM/DD');
+    }
+  }
+  const modeDesc = usedTodayRow ? '覆盖本日记录' : '追加到下一行';
+
+  console.log(
+    `加班申请表已更新: ${filePath} (${sheetName} 第${targetRow + 1}行)，` +
+    `上次记录日期: ${lastDateStr}，本次模式: ${modeDesc}`
+  );
   return filePath;
 }
 
