@@ -86,12 +86,12 @@ class DailyReportApp {
     });
 
     // 保存日报
-    const reportPath = await this.reportGenerator.saveReport(reportContent);
+    const reportPath = await this.reportGenerator.saveReport(reportContent, null, targetDate);
     console.log(`\n✅ 日报生成完成: ${reportPath}\n`);
 
     // 填写加班申请表
     try {
-      const overtimePath = await fillOvertimeForm(this.config, workEndTime);
+      const overtimePath = await fillOvertimeForm(this.config, workEndTime, targetDate);
       console.log(`✅ 加班申请表已更新: ${overtimePath}\n`);
 
       if (process.argv.includes('-lastmonth')) {

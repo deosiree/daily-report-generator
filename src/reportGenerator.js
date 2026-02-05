@@ -123,17 +123,21 @@ class ReportGenerator {
 
   /**
    * 保存日报到文件
+   * @param {string} content - 日报内容
+   * @param {string|null} filename - 文件名（可选）
+   * @param {Date} targetDate - 目标日期（用于生成文件名和目录路径）
    */
-  async saveReport(content, filename = null) {
+  async saveReport(content, filename = null, targetDate = null) {
+    const baseDate = targetDate || new Date();
+    
     if (!filename) {
-      const today = formatDate();
+      const today = formatDate(baseDate);
       filename = `日报_${today}.md`;
     }
 
     // 路径规则：reports\日报\[当前年份]年\[当前月份]月\日报_YYYY-MM-DD.md
-    const now = new Date();
-    const yearDir = `${now.getFullYear()}年`;
-    const monthDir = `${now.getMonth() + 1}月`;
+    const yearDir = `${baseDate.getFullYear()}年`;
+    const monthDir = `${baseDate.getMonth() + 1}月`;
     const baseDir = path.join(this.config.reportOutputDir, '日报', yearDir, monthDir);
 
     const filePath = path.join(baseDir, filename);

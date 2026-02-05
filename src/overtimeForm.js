@@ -185,11 +185,12 @@ function deleteOldMonthRowsBelow(worksheet, targetRow, currentMonth, table) {
  * 填写加班申请表
  * @param {Object} config - 配置
  * @param {string} workEndTime - 实际下班时间 "HH:mm" 或 "HH:mm:ss"
+ * @param {Date} targetDate - 目标日期（用于填写日期，默认为今天）
  * @returns {Promise<string>} 保存的文件路径
  */
-async function fillOvertimeForm(config, workEndTime) {
-  const now = new Date();
-  const today = dayjs(now);
+async function fillOvertimeForm(config, workEndTime, targetDate = null) {
+  const baseDate = targetDate || new Date();
+  const today = dayjs(baseDate);
   console.log(`today传参:${today.year()}-${today.month() + 1}-${today.date()}`);
   const currentMonth = today.month() + 1;
   const isLastDayOfMonth = today.date() === today.daysInMonth();
@@ -218,7 +219,7 @@ async function fillOvertimeForm(config, workEndTime) {
   const overtimeStartWorkday = config.overtimeStartWorkday || '18:30';
   const overtimeStartWeekend = config.overtimeStartWeekend || '11:00';
 
-  const isWeekendHoliday = isWeekendOrHoliday(now);
+  const isWeekendHoliday = isWeekendOrHoliday(baseDate);
   const startTimeStr = isWeekendHoliday ? overtimeStartWeekend : overtimeStartWorkday;
   const endTimeStr = applyFuzzyTimePlus1(workEndTime, fuzzyTime);
 
