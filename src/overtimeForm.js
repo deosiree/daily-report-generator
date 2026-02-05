@@ -8,18 +8,8 @@ const path = require('path');
 const fs = require('fs-extra');
 const ExcelJS = require('exceljs');
 const dayjs = require('dayjs');
-const { isWeekendOrHoliday, applyFuzzyTimePlus1 } = require('./utils/dateUtils');
+const { isWeekendOrHoliday, applyFuzzyTimePlus1, dateToExcelSerial } = require('./utils/dateUtils');
 const { OVERTIME_FORM_TABLE_DEFAULTS } = require('./constants');
-
-/**
- * 日期转 Excel 序列号
- * 注意：必须使用向下取整，否则带有时间部分时，下午/晚上的时间会被四舍五入到“下一天”
- */
-function dateToExcelSerial(date) {
-  const d = dayjs(date).startOf('day'); // 去掉时间部分，避免跨天误差
-  const excelEpoch = new Date(1899, 11, 30);
-  return Math.floor((d.toDate() - excelEpoch) / 86400000);
-}
 
 /**
  * 时间字符串转 Excel 小数（0-1 表示一天中的比例）
@@ -319,7 +309,6 @@ async function clearLastMonthReportOfOlderRecords(config) {
 module.exports = {
   fillOvertimeForm,
   clearLastMonthReportOfOlderRecords,
-  dateToExcelSerial,
   timeToExcelFraction,
   applyFuzzyTimePlus1
 };

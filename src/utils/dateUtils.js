@@ -111,6 +111,18 @@ function calculateWorkDuration(startTime, endTime, workStartTime = DEFAULT_WORK_
 }
 
 /**
+ * 日期转 Excel 序列号
+ * 注意：必须使用向下取整，否则带有时间部分时，下午/晚上的时间会被四舍五入到"下一天"
+ * @param {Date|string} date - 日期对象或日期字符串
+ * @returns {number} Excel 日期序列号（从 1900-01-01 开始的天数）
+ */
+function dateToExcelSerial(date) {
+  const d = dayjs(date).startOf('day'); // 去掉时间部分，避免跨天误差
+  const excelEpoch = new Date(1899, 11, 30);
+  return Math.floor((d.toDate() - excelEpoch) / 86400000);
+}
+
+/**
  * 计算上班时间和加班时间
  * @param {string} startTime - 上班时间，格式 "HH:mm"
  * @param {string} endTime - 下班时间，格式 "HH:mm"
@@ -187,5 +199,6 @@ module.exports = {
   isWeekendOrHoliday,
   applyFuzzyTimePlus1,
   calculateWorkDuration,
-  calculateWorkAndOvertimeHours
+  calculateWorkAndOvertimeHours,
+  dateToExcelSerial
 };
