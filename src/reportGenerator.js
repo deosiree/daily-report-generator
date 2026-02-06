@@ -1,4 +1,5 @@
 const path = require('path');
+
 const {
   formatDate,
   formatDateTime,
@@ -6,6 +7,7 @@ const {
   calculateWorkAndOvertimeHours,
   applyFuzzyTimePlus1
 } = require('./utils');
+const { getDailyReportDir } = require('./utils/reportPath');
 
 /**
  * 日报生成器
@@ -145,10 +147,10 @@ class ReportGenerator {
       filename = `日报_${today}.md`;
     }
 
-    // 路径规则：reports\日报\[当前年份]年\[当前月份]月\日报_YYYY-MM-DD.md
-    const yearDir = `${baseDate.getFullYear()}年`;
-    const monthDir = `${baseDate.getMonth() + 1}月`;
-    const baseDir = path.join(this.config.reportOutputDir, '日报', yearDir, monthDir);
+    // 路径规则：reports\[当前年份]年\[当前月份]月\日报\日报_YYYY-MM-DD.md（复用公共路径工具）
+    const year = baseDate.getFullYear();
+    const month = baseDate.getMonth() + 1;
+    const baseDir = getDailyReportDir(this.config, year, month);
 
     const filePath = path.join(baseDir, filename);
     await writeFile(filePath, content, 'utf-8');

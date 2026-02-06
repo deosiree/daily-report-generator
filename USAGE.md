@@ -40,7 +40,7 @@ scripts\install.bat
 - `overtimeStartWorkday`: 工作日加班开始时间，默认 "18:30"
 - `overtimeStartWeekend`: 周末/法定节假日加班开始时间，默认 "11:00"
 - `overtimeForm`: 加班申请表配置
-  - `monthReportDir`: 月报目录，默认 "./reports/月报"
+  - `monthReportDir`: 月报模板目录，默认 "./reports/月报"（仅用于查找 `1月加班申请单.xls/.xlsx` 模板文件，实际输出路径由 `reportOutputDir` 决定）
   - `templateFileName`: 模板文件名（如 "1月加班申请单.xls"）
   - `sheetName`: 工作表名，默认 "加班申请单"
   - `dateCol`: 日期列索引（0-based，B=1）

@@ -7,6 +7,12 @@ const path = require('path');
 const fs = require('fs-extra');
 const dayjs = require('dayjs');
 const { readConfig, ensureDir, writeFile } = require('../utils');
+const {
+  getMonthFolder,
+  getInitialMonthlyReportPath,
+  getWorkReferencePath,
+  getFinalMonthlyReportPath
+} = require('../utils/reportPath');
 const { parseDailyReports } = require('./parseDailyReports');
 const { aggregateProjects } = require('./aggregateProjects');
 const { generateInitialReport } = require('./generateInitialReport');
@@ -47,16 +53,11 @@ async function generateInitialMonthlyReport({ year, month } = {}) {
   // 生成初始月报
   console.log('正在生成初始月报...');
   const initialReportContent = generateInitialReport(aggregatedData, dailyReports, config);
-  
-  const monthlyDir = path.join(
-    baseReportDir,
-    '月报',
-    `${y}年`,
-    `${m}月`
-  );
+
+  const monthlyDir = getMonthFolder(config, y, m);
   await ensureDir(monthlyDir);
-  
-  const initialReportPath = path.join(monthlyDir, '初始月报.md');
+
+  const initialReportPath = getInitialMonthlyReportPath(config, y, m);
   await writeFile(initialReportPath, initialReportContent);
   console.log(`初始月报已生成: ${initialReportPath}`);
   
@@ -94,16 +95,11 @@ async function generateFinalMonthlyReport({ year, month } = {}) {
   const config = await readConfig();
   const baseReportDir = config.reportOutputDir || './reports';
   
-  const monthlyDir = path.join(
-    baseReportDir,
-    '月报',
-    `${y}年`,
-    `${m}月`
-  );
+  const monthlyDir = getMonthFolder(config, y, m);
   
-  const initialReportPath = path.join(monthlyDir, '初始月报.md');
-  const workReferencePath = path.join(monthlyDir, '工作内容参考.xlsx');
-  const finalReportPath = path.join(monthlyDir, '月报.md');
+  const initialReportPath = getInitialMonthlyReportPath(config, y, m);
+  const workReferencePath = getWorkReferencePath(config, y, m);
+  const finalReportPath = getFinalMonthlyReportPath(config, y, m);
   
   // 检查文件是否存在
   if (!(await fs.pathExists(initialReportPath))) {

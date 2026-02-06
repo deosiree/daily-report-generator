@@ -6,6 +6,8 @@
 const path = require('path');
 const fs = require('fs-extra');
 const dayjs = require('dayjs');
+const { YEAR_SUFFIX, MONTH_SUFFIX, DIR_DAILY_REPORTS } = require('../constants');
+const { getDailyReportDir } = require('../utils/reportPath');
 
 /**
  * 解析单个日报文件
@@ -134,14 +136,23 @@ async function parseDailyReport(filePath, date) {
  * @returns {Promise<Array>} 解析后的日报数据数组
  */
 async function parseDailyReports(year, month, baseReportDir) {
-  const dailyDir = path.join(
+  // 新结构优先：reports/[YYYY]年/[M]月/日报（通过公共路径工具与常量构建）
+  const newDailyDir = getDailyReportDir({ reportOutputDir: baseReportDir }, year, month);
+
+  // 兼容旧结构：reports/日报/[YYYY]年/[M]月（同样使用常量管理片段）
+  const legacyDailyDir = path.join(
     baseReportDir,
-    '日报',
-    `${year}年`,
-    `${month}月`
+    DIR_DAILY_REPORTS,
+    `${year}${YEAR_SUFFIX}`,
+    `${month}${MONTH_SUFFIX}`
   );
-  
-  if (!(await fs.pathExists(dailyDir))) {
+
+  let dailyDir = null;
+  if (await fs.pathExists(newDailyDir)) {
+    dailyDir = newDailyDir;
+  } else if (await fs.pathExists(legacyDailyDir)) {
+    dailyDir = legacyDailyDir;
+  } else {
     return [];
   }
   

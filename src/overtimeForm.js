@@ -9,7 +9,12 @@ const fs = require('fs-extra');
 const ExcelJS = require('exceljs');
 const dayjs = require('dayjs');
 const { isWeekendOrHoliday, applyFuzzyTimePlus1, dateToExcelSerial } = require('./utils/dateUtils');
-const { OVERTIME_FORM_TABLE_DEFAULTS } = require('./constants');
+const {
+  OVERTIME_FORM_TABLE_DEFAULTS,
+  OVERTIME_FORM_FILE_SUFFIX,
+  DIR_REPORTS,
+  DIR_OVERTIME_TEMPLATE
+} = require('./constants');
 
 /**
  * 时间字符串转 Excel 小数（0-1 表示一天中的比例）
@@ -43,13 +48,15 @@ function getDateFromCell(cell) {
 
 /**
  * 获取本月加班申请单路径，不存在则从模板创建
+ * - templateDir: 模板所在目录
+ * - targetDir:   本月文件输出目录
  * - .xlsx 模板：直接 fs.copy 以完整保留样式
  * - .xls 模板：需转换，会丢失样式（建议改用 .xlsx 模板）
  */
-async function ensureMonthOvertimeFile(monthReportDir, templateFileName, currentMonth) {
-  const templatePath = path.join(monthReportDir, templateFileName);
-  const targetFileName = `${currentMonth}月加班申请单.xlsx`;
-  const targetPath = path.join(monthReportDir, targetFileName);
+async function ensureMonthOvertimeFile(templateDir, targetDir, templateFileName, currentMonth) {
+  const templatePath = path.join(templateDir, templateFileName);
+  const targetFileName = `${currentMonth}${OVERTIME_FORM_FILE_SUFFIX}`;
+  const targetPath = path.join(targetDir, targetFileName);
 
   if (!(await fs.pathExists(targetPath))) {
     if (!(await fs.pathExists(templatePath))) {
@@ -186,14 +193,34 @@ async function fillOvertimeForm(config, workEndTime, targetDate = null) {
   const isLastDayOfMonth = today.date() === today.daysInMonth();
 
   const overtimeFormConfig = config.overtimeForm || {};
-  const monthReportDir = path.resolve(process.cwd(), overtimeFormConfig.monthReportDir || './reports/月报');
-  const templateFileName = overtimeFormConfig.templateFileName || '1月加班申请单.xls';
+  // 报表根目录：优先使用全局 reportOutputDir，兼容旧配置中的 monthReportDir，默认 ./reports
+  const reportRoot = config.reportOutputDir
+    ? path.resolve(process.cwd(), config.reportOutputDir)
+    : overtimeFormConfig.monthReportDir
+      ? path.resolve(process.cwd(), overtimeFormConfig.monthReportDir)
+      : path.resolve(process.cwd(), DIR_REPORTS);
+
+  // 模板文件名：可通过 config.overtimeForm.templateFileName 覆盖，默认使用 1 + 通用后缀（1月加班申请单.xlsx）
+  const templateFileName =
+    overtimeFormConfig.templateFileName || `1${OVERTIME_FORM_FILE_SUFFIX}`;
   const sheetName = overtimeFormConfig.sheetName || '加班申请单';
   const table = { ...OVERTIME_FORM_TABLE_DEFAULTS, ...overtimeFormConfig };
 
-  await fs.ensureDir(monthReportDir);
+  // 月度目录：reports/[YYYY]年/[M]月
+  const { getMonthFolder, getOvertimeFormPath } = require('./utils/reportPath');
+  const monthDir = getMonthFolder({ reportOutputDir: reportRoot }, today.year(), currentMonth);
+  await fs.ensureDir(monthDir);
 
-  const filePath = await ensureMonthOvertimeFile(monthReportDir, templateFileName, currentMonth);
+  // 模板目录：
+  // - 优先使用 config.overtimeForm.templateDir
+  // - 兼容旧配置中的 monthReportDir
+  // - 默认使用 reports/初始申请表备份（由常量管理）
+  const templateDirConfig = overtimeFormConfig.templateDir || overtimeFormConfig.monthReportDir;
+  const templateDir = templateDirConfig
+    ? path.resolve(process.cwd(), templateDirConfig)
+    : path.resolve(process.cwd(), DIR_REPORTS, DIR_OVERTIME_TEMPLATE);
+
+  const filePath = await ensureMonthOvertimeFile(templateDir, monthDir, templateFileName, currentMonth);
 
   const workbook = new ExcelJS.Workbook();
   await workbook.xlsx.readFile(filePath);
@@ -259,7 +286,6 @@ async function fillOvertimeForm(config, workEndTime, targetDate = null) {
  */
 async function clearLastMonthReportOfOlderRecords(config) {
   const overtimeFormConfig = config.overtimeForm || {};
-  const monthReportDir = path.resolve(process.cwd(), overtimeFormConfig.monthReportDir || './reports/月报');
   const sheetName = overtimeFormConfig.sheetName || '加班申请单';
   const table = { ...OVERTIME_FORM_TABLE_DEFAULTS, ...overtimeFormConfig };
 
@@ -268,8 +294,17 @@ async function clearLastMonthReportOfOlderRecords(config) {
   const monthBeforeLast = lastMonth.subtract(1, 'month');
   const lastMonthNum = lastMonth.month() + 1;
   const monthBeforeLastNum = monthBeforeLast.month() + 1;
+  const lastMonthYear = lastMonth.year();
 
-  const filePath = path.join(monthReportDir, `${lastMonthNum}月加班申请单.xlsx`);
+  // 上月加班申请单路径：reports/[YYYY]年/[M]月/[M]月加班申请单.xlsx
+  const { getMonthFolder } = require('./utils/reportPath');
+  const reportRoot = config.reportOutputDir
+    ? path.resolve(process.cwd(), config.reportOutputDir)
+    : overtimeFormConfig.monthReportDir
+      ? path.resolve(process.cwd(), overtimeFormConfig.monthReportDir)
+      : path.resolve(process.cwd(), DIR_REPORTS);
+  const lastMonthDir = getMonthFolder({ reportOutputDir: reportRoot }, lastMonthYear, lastMonthNum);
+  const filePath = path.join(lastMonthDir, `${lastMonthNum}${OVERTIME_FORM_FILE_SUFFIX}`);
   if (!(await fs.pathExists(filePath))) {
     console.log(`上月报表不存在，跳过: ${filePath}`);
     return;

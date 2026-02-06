@@ -46,12 +46,24 @@ const IMAGE_EXTENSIONS = ['.png', '.jpg', '.jpeg'];
 const TEXT_EXTENSIONS = ['.txt'];
 const REPORT_EXTENSIONS = ['.md'];
 
-// ==================== 目录名称 ====================
+// ==================== 目录 / 文件名称 ====================
 
 const DIR_NOTES = 'notes';
 const DIR_GIT = '.git';
 const DIR_SCREENSHOTS = 'screenshots';
 const DIR_REPORTS = 'reports';
+
+// 报表相关子目录与文件名
+const DIR_DAILY_REPORTS = '日报';
+const DIR_OVERTIME_TEMPLATE = '初始申请表备份';  // 加班申请表模板所在子目录（位于 reports/ 下）
+const INITIAL_MONTHLY_REPORT_FILE = '初始月报.md';
+const WORK_REFERENCE_FILE = '工作内容参考.xlsx';
+const FINAL_MONTHLY_REPORT_FILE = '月报.md';
+const OVERTIME_FORM_FILE_SUFFIX = '月加班申请单.xlsx';
+
+// 年/月后缀（用于目录命名）
+const YEAR_SUFFIX = '年';
+const MONTH_SUFFIX = '月';
 
 // ==================== 文件编码 ====================
 
@@ -118,6 +130,16 @@ module.exports = {
   DIR_GIT,
   DIR_SCREENSHOTS,
   DIR_REPORTS,
+  DIR_DAILY_REPORTS,
+  DIR_OVERTIME_TEMPLATE,
+
+  // 报表文件名 / 目录后缀
+  INITIAL_MONTHLY_REPORT_FILE,
+  WORK_REFERENCE_FILE,
+  FINAL_MONTHLY_REPORT_FILE,
+  OVERTIME_FORM_FILE_SUFFIX,
+  YEAR_SUFFIX,
+  MONTH_SUFFIX,
   
   // 文件编码
   FILE_ENCODING,
