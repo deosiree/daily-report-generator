@@ -1,5 +1,11 @@
 const path = require('path');
-const { formatDate, formatDateTime, writeFile, calculateWorkAndOvertimeHours } = require('./utils');
+const {
+  formatDate,
+  formatDateTime,
+  writeFile,
+  calculateWorkAndOvertimeHours,
+  applyFuzzyTimePlus1
+} = require('./utils');
 
 /**
  * 日报生成器
@@ -30,16 +36,20 @@ class ReportGenerator {
     const today = reportDate || formatDate(baseDate, 'YYYY-MM-DD');
     const now = generatedAt || formatDateTime(baseDate);
 
+    // 使用模糊时间处理展示/计算用的下班时间（与加班申请表一致）
+    const fuzzyMinutes = this.config.fuzzyTime ?? 5;
+    const displayEndTime = applyFuzzyTimePlus1(workEndTime, fuzzyMinutes);
+
     // 计算上班时间和加班时间（支持周末/法定节假日整天加班）
     const { morningHours, afternoonHours, workHours, overtimeHours, workHoursAll } = calculateWorkAndOvertimeHours(
       workStartTime,
-      workEndTime,
+      displayEndTime,
       { config: this.config, date: baseDate }
     );
 
     let markdown = `# ${this.config.reportTemplate.title} - ${today}\n\n`;
     markdown += `**生成时间**: ${now}\n\n`;
-    markdown += `**时间区间**: ${workStartTime} ~ ${workEndTime}\n\n`;
+    markdown += `**时间区间**: ${workStartTime} ~ ${displayEndTime}\n\n`;
     markdown += `**上午时间**: ${morningHours}小时\n\n`;
     markdown += `**下午时间**: ${afternoonHours}小时\n\n`;
     markdown += `**加班时间**: ${overtimeHours}小时\n\n`;
