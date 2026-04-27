@@ -9,6 +9,7 @@
 - ✅ **自动Git收集**：扫描配置的Git仓库，自动收集当日提交记录
 - ✅ **截图自动整理**：收集当日的测试截图，支持PNG/JPG格式
 - ✅ **格式化日报生成**：生成专业的Markdown格式日报
+- ✅ **周报聚合生成**：基于已有日报自动生成上一个完整自然周的周报
 - ✅ **工作日过滤**：仅在工作日（周一到周五）触发
 - ✅ **手动生成支持**：支持手动触发生成日报，方便测试和使用
 
@@ -63,6 +64,8 @@
    - `gitRepositories`: Git 仓库路径数组，可以是：
      - 单个项目路径，例如：`C:/Users/huiyan/Documents/Repertory/my-project`
      - 一个根目录，例如：`C:/Users/huiyan/Documents/Repertory`（程序会递归扫描该目录下所有后代目录中的 Git 仓库）
+     - 如果你只关心少数几个项目，优先直接配置这些项目路径；根目录过大时，扫描耗时会明显增加
+     - 程序会自动去重；同一个仓库既被根目录扫描到、又被手动写进数组，也只会统计一次
     - `reportOutputDir`: 日报输出目录（相对路径）
     - `screenshotDir`: 截图保存目录（相对路径）
 
@@ -114,9 +117,43 @@ node src/generateReport.js --mockDate 2026-04-24
 
 `--mockDate` 会统一驱动日报标题、文件名、Git 提交、截图、文字记录和加班申请表日期，不再只是修改文件名和工时。
 
+回填时的行为说明：
+
+- Git 提交按 `mockDate` 对应的自然日统计，即 `00:00` 到次日 `00:00`
+- 截图按文件修改时间 `mtime` 匹配 `mockDate`
+- 文字记录按 `notes/YYYY-MM-DD/` 目录读取
+- 未显式传 `--mockEnd` 时，历史回填默认使用 `config.json` 中的 `workEndTime`
+
 适用场景：
 - 下班时手动生成日报
 - 任何时间想临时看一下当日日报
+- 回填某一天遗漏或错误的历史日报
+
+### 方式一补充：生成周报
+
+在项目根目录执行：
+
+```bash
+npm run weekly
+```
+
+等同于：
+
+```bash
+node src/generateWeeklyReport.js
+```
+
+默认行为：
+
+- 以上海时区计算“上一个完整自然周（周一到周日）”
+- 数据来源是该周内已有的 `日报_YYYY-MM-DD.md`
+- 输出路径为“当周起始日所在月份”的日报目录
+- 文件名格式为 `周报_YYYY-MM-DD_YYYY-MM-DD.md`
+
+示例：
+
+- 若在 `2026-04-27` 运行，则生成 `2026-04-20 ~ 2026-04-26` 的周报
+- 输出文件路径为 `reports/2026年/4月/日报/周报_2026-04-20_2026-04-26.md`
 
 ### 方式二：自定义“锁屏并生成日报”快捷键（推荐）
 
@@ -189,6 +226,7 @@ npm run
 | 命令 | 实际执行 | 作用 | 使用场景 |
 |------|----------|------|----------|
 | `npm start` | `node src/generateReport.js` | 立即生成当日日报 | 下班时手动生成日报 |
+| `npm run weekly` | `node src/generateWeeklyReport.js` | 生成上一个完整自然周的周报 | 每周整理日报时使用 |
 | `npm run dev` | `nodemon src/generateReport.js` | 开发模式启动 | 调试日报生成逻辑时使用 |
 | `npm test` | `node src/test.js` | 运行测试脚本 | 检查各个功能模块是否正常 |
 | `npm run setup-sharex` | `node scripts/setup-sharex-path.js` | 显示 ShareX 配置路径 | 配置截图工具时使用 |
@@ -211,15 +249,19 @@ npm run
    - 执行：`nodemon src/generateReport.js`
    - 作用：在你修改代码时自动重跑生成逻辑，方便调试
 
-3. **`npm test`** - 测试
+3. **`npm run weekly`** - 生成周报
+   - 执行：`node src/generateWeeklyReport.js`
+   - 作用：读取上一个完整自然周内已有的日报，聚合成一份周报
+
+4. **`npm test`** - 测试
    - 执行：`node src/test.js`
    - 作用：运行测试脚本，检查功能是否正常
 
-4. **`npm run setup-sharex`** - ShareX 配置助手
+5. **`npm run setup-sharex`** - ShareX 配置助手
    - 执行：`node scripts/setup-sharex-path.js`
    - 作用：显示 ShareX 截图工具需要的配置路径
 
-5. **`npm run test-screenshots`** - 测试截图搜索
+6. **`npm run test-screenshots`** - 测试截图搜索
    - 执行：`node scripts/test-screenshot-recursive.js`
    - 作用：测试是否能正确找到截图文件（包括子目录中的）
 
@@ -475,6 +517,8 @@ daily-report-generator/
 
 3. **Git收集**
    - 扫描配置的所有Git仓库
+   - 支持从根目录递归发现子仓库
+   - 对重复配置的仓库自动去重
    - 收集当日（00:00至今）的所有提交记录
    - 包含提交哈希、信息、作者、时间等
 
@@ -523,6 +567,33 @@ daily-report-generator/
 
 日报文件保存在 `reports/` 目录下，文件名格式：`日报_YYYY-MM-DD.md`
 
+### 周报格式
+
+周报同样为 Markdown 格式，章节标题沿用日报结构，但内容会按周级别聚合：
+
+```markdown
+# 工作周报 - 2026-04-20 ~ 2026-04-26
+
+## 📋 工作内容
+- **microfb**: 5 次提交
+- **apex_dev**: 3 次提交
+
+## 💻 代码提交
+### 代码提交记录
+#### 📁 microfb
+- **2026-04-21** - feat: login
+- **2026-04-22** - fix: redirect
+
+#### 📁 apex_dev
+- **2026-04-23** - feat: dashboard
+```
+
+规则说明：
+
+- `代码提交` 会将一周内同一仓库的日报提交记录合并到同一个仓库块下
+- `测试记录`、`添加的文字`、`遇到的问题`、`明日计划` 按周顺序汇总
+- 周报文件会放在“当周起始日所在月份”的 `日报` 目录中
+
 ## 🔄 开机自启动设置（可选）
 
 ### 方法一：使用启动文件夹
@@ -550,11 +621,15 @@ daily-report-generator/
 - 配置的仓库路径不正确
 - 仓库不是Git仓库（缺少.git目录）
 - 今日没有提交记录
+- 根目录配置过大，包含大量无关目录，扫描慢或命中过多非目标仓库
+- 目标目录本身是未初始化完成的仓库，或当前分支还没有提交记录
 
 **解决方法**：
 - 检查 `config.json` 中的路径是否正确
 - 确认路径中的仓库确实有Git提交记录
+- 如果只需要少数项目，优先在 `gitRepositories` 中直接写项目路径，而不是整块根目录
 - 手动运行 `git log --since="today"` 验证
+- 回填历史日报时，手动运行 `git log --since="2026-04-24 00:00" --until="2026-04-25 00:00"` 这类命令验证当天是否真的有提交
 
 ### 2. 截图未被收集
 

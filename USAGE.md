@@ -50,6 +50,7 @@ scripts\install.bat
 - `gitRepositories`: Git仓库路径数组，支持根目录递归发现后代 Git 仓库
 - `reportOutputDir`: 报告基础目录，默认 `./reports`
   - 日报：`reports/日报/[年]年/[月]月/日报_YYYY-MM-DD.md`
+  - 周报：`reports/[年]年/[月]月/日报/周报_YYYY-MM-DD_YYYY-MM-DD.md`
   - 月报：`reports/月报/[年]年/月报_YYYY-MM.md`
 - `screenshotDir`: 截图保存目录
 
@@ -75,6 +76,19 @@ node src/generateReport.js
 # 模拟 2026-02-20 这一天，上班 08:00，下班 18:56
 node src/generateReport.js --mockStart 08:00 --mockEnd 18:56 --mockDate 2026.02.20
 ```
+
+#### 方式二补充：生成周报
+
+```bash
+node src/generateWeeklyReport.js
+```
+
+说明：
+
+- 默认生成“上一个完整自然周（周一到周日）”的周报
+- 数据来源是该周内已经生成的日报文件
+- 周报输出到当周起始日所在月份的日报目录
+- 示例：在 `2026-04-27` 运行，会生成 `2026-04-20 ~ 2026-04-26` 的周报
 
 带 `-lastmonth` 时，填完当月报表后，会额外清理上月报表中的上上月工时记录：
 
@@ -184,6 +198,16 @@ node src/generateMonthlyReport.js 2026 2 --final
 - 测试截图记录
 - 遇到的问题
 - 明日计划
+
+### 周报格式
+
+周报同样为 Markdown 格式，章节标题沿用日报，但内容按周级别聚合：
+
+- 工作内容：按仓库汇总本周提交次数
+- 代码提交记录：同一仓库跨多天的提交合并到单一仓库块下
+- 测试记录：汇总本周所有截图
+- 添加的文字：汇总本周所有文字记录
+- 遇到的问题 / 明日计划：按周汇总已有内容
 
 ### 月报格式
 

@@ -5,6 +5,7 @@
   "main": "src/generateReport.js",
   "scripts": {
     "start": "node src/generateReport.js",
+    "weekly": "node src/generateWeeklyReport.js",
     "dev": "nodemon src/generateReport.js",
     "test": "vitest run",
     "test:ui": "vitest --ui",

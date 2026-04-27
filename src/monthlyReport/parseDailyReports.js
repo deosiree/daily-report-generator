@@ -9,6 +9,25 @@ const dayjs = require('dayjs');
 const { YEAR_SUFFIX, MONTH_SUFFIX, DIR_DAILY_REPORTS } = require('../constants');
 const { getDailyReportDir } = require('../utils/reportPath');
 
+function extractSection(content, titlePattern) {
+  const regex = new RegExp(`##\\s*${titlePattern}[\\s\\S]*?(?=\\n##\\s|$)`);
+  const match = content.match(regex);
+  return match ? match[0] : '';
+}
+
+function extractBulletLines(sectionContent, emptyMarker) {
+  if (!sectionContent || sectionContent.includes(emptyMarker)) {
+    return [];
+  }
+
+  return sectionContent
+    .split('\n')
+    .map(line => line.trim())
+    .filter(line => line.startsWith('- '))
+    .map(line => line.replace(/^- \[[ xX]\]\s*/, '').replace(/^- /, '').trim())
+    .filter(Boolean);
+}
+
 /**
  * 解析单个日报文件
  * @param {string} filePath 日报文件路径
@@ -112,6 +131,11 @@ async function parseDailyReport(filePath, date) {
         }
       }
     }
+
+    const issuesSection = extractSection(content, '⚠️\\s*遇到的问题');
+    const tomorrowPlansSection = extractSection(content, '📅\\s*明日计划');
+    const issues = extractBulletLines(issuesSection, '（无）');
+    const tomorrowPlans = extractBulletLines(tomorrowPlansSection, '（待补充）');
     
     return {
       date,
@@ -120,12 +144,94 @@ async function parseDailyReport(filePath, date) {
       totalWorkHours,
       projects,
       screenshots,
-      notes
+      notes,
+      issues,
+      tomorrowPlans
     };
   } catch (error) {
     console.warn(`解析日报文件失败: ${filePath}`, error.message);
     return null;
   }
+}
+
+async function resolveDailyReportDir(baseReportDir, year, month) {
+  const newDailyDir = getDailyReportDir({ reportOutputDir: baseReportDir }, year, month);
+
+  const legacyDailyDir = path.join(
+    baseReportDir,
+    DIR_DAILY_REPORTS,
+    `${year}${YEAR_SUFFIX}`,
+    `${month}${MONTH_SUFFIX}`
+  );
+
+  if (await fs.pathExists(newDailyDir)) {
+    return newDailyDir;
+  }
+
+  if (await fs.pathExists(legacyDailyDir)) {
+    return legacyDailyDir;
+  }
+
+  return null;
+}
+
+async function loadParsedReportsFromDir(dailyDir) {
+  if (!dailyDir) {
+    return [];
+  }
+
+  const files = await fs.readdir(dailyDir);
+  const mdFiles = files.filter(name => name.toLowerCase().endsWith('.md') && name.startsWith('日报_'));
+
+  const reports = [];
+
+  for (const name of mdFiles) {
+    const fullPath = path.join(dailyDir, name);
+
+    let dateStr = '';
+    const m = name.match(/(\d{4}-\d{2}-\d{2})/);
+    if (m) {
+      dateStr = m[1];
+    } else {
+      const stat = await fs.stat(fullPath);
+      dateStr = dayjs(stat.mtime).format('YYYY-MM-DD');
+    }
+
+    const parsed = await parseDailyReport(fullPath, dateStr);
+    if (parsed) {
+      reports.push(parsed);
+    }
+  }
+
+  reports.sort((a, b) => a.date.localeCompare(b.date));
+  return reports;
+}
+
+async function parseDailyReportsInRange(startDate, endDate, baseReportDir) {
+  const start = dayjs(startDate).startOf('day');
+  const end = dayjs(endDate).startOf('day');
+
+  if (!start.isValid() || !end.isValid() || start.isAfter(end)) {
+    return [];
+  }
+
+  const allReports = [];
+  let cursor = start.startOf('month');
+  const endMonth = end.startOf('month');
+
+  while (cursor.isBefore(endMonth) || cursor.isSame(endMonth)) {
+    const year = cursor.year();
+    const month = cursor.month() + 1;
+    const dailyDir = await resolveDailyReportDir(baseReportDir, year, month);
+    const reports = await loadParsedReportsFromDir(dailyDir);
+    allReports.push(...reports);
+    cursor = cursor.add(1, 'month');
+  }
+
+  const startStr = start.format('YYYY-MM-DD');
+  const endStr = end.format('YYYY-MM-DD');
+
+  return allReports.filter(report => report.date >= startStr && report.date <= endStr);
 }
 
 /**
@@ -136,57 +242,12 @@ async function parseDailyReport(filePath, date) {
  * @returns {Promise<Array>} 解析后的日报数据数组
  */
 async function parseDailyReports(year, month, baseReportDir) {
-  // 新结构优先：reports/[YYYY]年/[M]月/日报（通过公共路径工具与常量构建）
-  const newDailyDir = getDailyReportDir({ reportOutputDir: baseReportDir }, year, month);
-
-  // 兼容旧结构：reports/日报/[YYYY]年/[M]月（同样使用常量管理片段）
-  const legacyDailyDir = path.join(
-    baseReportDir,
-    DIR_DAILY_REPORTS,
-    `${year}${YEAR_SUFFIX}`,
-    `${month}${MONTH_SUFFIX}`
-  );
-
-  let dailyDir = null;
-  if (await fs.pathExists(newDailyDir)) {
-    dailyDir = newDailyDir;
-  } else if (await fs.pathExists(legacyDailyDir)) {
-    dailyDir = legacyDailyDir;
-  } else {
-    return [];
-  }
-  
-  const files = await fs.readdir(dailyDir);
-  const mdFiles = files.filter(name => name.toLowerCase().endsWith('.md') && name.startsWith('日报_'));
-  
-  const reports = [];
-  
-  for (const name of mdFiles) {
-    const fullPath = path.join(dailyDir, name);
-    
-    // 从文件名中解析日期：日报_YYYY-MM-DD.md
-    let dateStr = '';
-    const m = name.match(/(\d{4}-\d{2}-\d{2})/);
-    if (m) {
-      dateStr = m[1];
-    } else {
-      // 兜底：按文件修改时间
-      const stat = await fs.stat(fullPath);
-      dateStr = dayjs(stat.mtime).format('YYYY-MM-DD');
-    }
-    
-    const parsed = await parseDailyReport(fullPath, dateStr);
-    if (parsed) {
-      reports.push(parsed);
-    }
-  }
-  
-  // 按日期排序
-  reports.sort((a, b) => a.date.localeCompare(b.date));
-  
-  return reports;
+  const dailyDir = await resolveDailyReportDir(baseReportDir, year, month);
+  return loadParsedReportsFromDir(dailyDir);
 }
 
 module.exports = {
-  parseDailyReports
+  parseDailyReport,
+  parseDailyReports,
+  parseDailyReportsInRange
 };
