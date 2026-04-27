@@ -4,7 +4,7 @@
  */
 
 const dayjs = require('dayjs');
-const { calculateWorkAndOvertimeHours } = require('../utils/dateUtils');
+const { calculateWorkHours } = require('../utils/dateUtils');
 
 /**
  * 生成初始月报内容
@@ -48,10 +48,13 @@ function generateInitialReport(aggregatedData, dailyReports = [], config = {}) {
     if (dailyHour.workStartTime && dailyHour.workEndTime) {
       try {
         const date = dayjs(dailyHour.date).toDate();
-        const calculated = calculateWorkAndOvertimeHours(
-          dailyHour.workStartTime,
+        const calculated = calculateWorkHours(
           dailyHour.workEndTime,
-          { config, date }
+          {
+            date: date,
+            mockStartTime: dailyHour.workStartTime,
+            config: config
+          }
         );
         totalWorkHoursB = calculated.workHoursAll;
       } catch (error) {
@@ -88,10 +91,13 @@ function generateInitialReport(aggregatedData, dailyReports = [], config = {}) {
       if (dateData.workStartTime && dateData.workEndTime) {
         try {
           const date = dayjs(dateData.date).toDate();
-          const calculated = calculateWorkAndOvertimeHours(
-            dateData.workStartTime,
+          const calculated = calculateWorkHours(
             dateData.workEndTime,
-            { config, date }
+            {
+              date: date,
+              mockStartTime: dateData.workStartTime,
+              config: config
+            }
           );
           totalWorkHoursB = calculated.workHoursAll;
         } catch (error) {

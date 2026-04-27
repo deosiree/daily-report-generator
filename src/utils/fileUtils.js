@@ -2,9 +2,6 @@ const fs = require('fs-extra');
 const path = require('path');
 const {
   FILE_ENCODING,
-  HOURS_PER_DAY,
-  MILLIS_PER_MINUTE,
-  MILLIS_PER_HOUR,
   TEXT_EXTENSIONS
 } = require('../constants');
 
@@ -93,9 +90,9 @@ async function getFilesInDirRecursive(dirPath, extension = null) {
 /**
  * 获取今日文件（按修改时间）
  */
-function getTodayFiles(files) {
+function getTodayFiles(files, targetDate = new Date()) {
   const dayjs = require('dayjs');
-  const today = dayjs().format('YYYY-MM-DD');
+  const today = dayjs(targetDate).format('YYYY-MM-DD');
   const todayFiles = [];
 
   for (const file of files) {
@@ -121,10 +118,10 @@ function getTodayFiles(files) {
 /**
  * 读取今日添加的文字内容
  */
-async function getTodayNotes(notesDir) {
+async function getTodayNotes(notesDir, targetDate = new Date()) {
   const notes = [];
   const dayjs = require('dayjs');
-  const today = dayjs().format('YYYY-MM-DD');
+  const today = dayjs(targetDate).format('YYYY-MM-DD');
   const todayDir = path.join(notesDir, today);
 
   try {

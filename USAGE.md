@@ -47,7 +47,7 @@ scripts\install.bat
   - `startColPredict`/`endColPredict`: 预定起/止列
   - `startColActual`/`endColActual`: 实际起/止列
   - `dataStartRow`: 数据起始行（0-based）
-- `gitRepositories`: Git仓库路径数组
+- `gitRepositories`: Git仓库路径数组，支持根目录递归发现后代 Git 仓库
 - `reportOutputDir`: 报告基础目录，默认 `./reports`
   - 日报：`reports/日报/[年]年/[月]月/日报_YYYY-MM-DD.md`
   - 月报：`reports/月报/[年]年/月报_YYYY-MM.md`

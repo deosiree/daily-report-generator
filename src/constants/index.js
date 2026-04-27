@@ -8,6 +8,12 @@
 const DEFAULT_WORK_START_TIME = '09:00';
 const DEFAULT_WORK_END_TIME = '17:30';
 
+// 工作日和周末/节假日的上班时间
+const WORK_START_WORKDAY = '08:30';      // 工作日上班时间
+const WORK_START_WEEKEND = '11:00';      // 周末/节假日上班时间
+const WORK_START_WORKDAY_MINUTES = 8 * 60 + 30;  // 510 分钟
+const WORK_START_WEEKEND_MINUTES = 11 * 60;      // 660 分钟
+
 // 固定时间点（分钟数，用于计算）- 可被 config 覆盖
 const MORNING_END_MINUTES = 12 * 60 + 30;      // 12:30 - 上午结束
 const AFTERNOON_START_MINUTES = 13 * 60 + 30;  // 13:30 - 下午开始
@@ -89,6 +95,12 @@ module.exports = {
   // 默认工作时间
   DEFAULT_WORK_START_TIME,
   DEFAULT_WORK_END_TIME,
+  
+  // 工作日和周末/节假日上班时间
+  WORK_START_WORKDAY,
+  WORK_START_WEEKEND,
+  WORK_START_WORKDAY_MINUTES,
+  WORK_START_WEEKEND_MINUTES,
   
   // 固定时间点
   MORNING_END_MINUTES,

@@ -59,10 +59,10 @@
     - `workDays`: 工作日数组，1=周一，2=周二，...，5=周五
    - `gitRepositories`: Git仓库路径数组，支持多种配置方式：
      - 可以直接配置某个项目的路径（该路径本身是 Git 仓库）
-     - 也可以配置一个**根目录**（程序会自动扫描其子目录中的 Git 仓库）
+     - 也可以配置一个**根目录**（程序会递归扫描其后代目录中的 Git 仓库）
    - `gitRepositories`: Git 仓库路径数组，可以是：
      - 单个项目路径，例如：`C:/Users/huiyan/Documents/Repertory/my-project`
-     - 一个根目录，例如：`C:/Users/huiyan/Documents/Repertory`（程序会自动扫描该目录下所有包含 `.git` 的子目录）
+     - 一个根目录，例如：`C:/Users/huiyan/Documents/Repertory`（程序会递归扫描该目录下所有后代目录中的 Git 仓库）
     - `reportOutputDir`: 日报输出目录（相对路径）
     - `screenshotDir`: 截图保存目录（相对路径）
 
@@ -105,6 +105,14 @@ npm start
 ```bash
 node src/generateReport.js
 ```
+
+也支持回填历史日报：
+
+```bash
+node src/generateReport.js --mockDate 2026-04-24
+```
+
+`--mockDate` 会统一驱动日报标题、文件名、Git 提交、截图、文字记录和加班申请表日期，不再只是修改文件名和工时。
 
 适用场景：
 - 下班时手动生成日报

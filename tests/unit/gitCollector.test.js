@@ -89,6 +89,7 @@ describe('GitCollector', () => {
       const result = await gitCollector.collectTodayCommits('/test/path');
       expect(result[0].hash).toBe('abc123d');
     });
+
   });
 
   describe('discoverGitRepos', () => {
@@ -120,6 +121,7 @@ describe('GitCollector', () => {
       const result = await gitCollector.discoverGitRepos(['/test/root']);
       expect(Array.isArray(result)).toBe(true);
     });
+
   });
 
   describe('collectAllRepos', () => {

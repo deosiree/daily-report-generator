@@ -49,28 +49,32 @@ class DailyReportApp {
     let targetDate = new Date();
     if (options.mockDate) {
       const normalized = String(options.mockDate).replace(/[./]/g, '-');
-      const parsed = new Date(normalized);
+      const parsed = new Date(`${normalized}T00:00:00`);
       if (!isNaN(parsed.getTime())) {
         targetDate = parsed;
       }
     }
 
-    const workStartTime = options.mockStart || this.config.workStartTime;
-    const workEndTime = options.mockEnd || formatDateTime(targetDate, 'HH:mm');
+    // 只有在明确传入 mockStart 时才使用，否则让 calculateWorkHours 根据日期类型自动确定
+    const workStartTime = options.mockStart || undefined;
+    const workEndTime = options.mockEnd || (options.mockDate ? this.config.workEndTime : formatDateTime(targetDate, 'HH:mm'));
+    const generatedAt = options.mockDate
+      ? `${formatDate(targetDate, 'YYYY-MM-DD')} ${String(workEndTime).slice(0, 5)}:00`
+      : formatDateTime(targetDate);
 
     // 收集Git提交记录
     console.log('正在收集Git提交记录...');
-    const commitsByRepo = await gitCollector.collectAllRepos(this.config.gitRepositories);
+    const commitsByRepo = await gitCollector.collectAllRepos(this.config.gitRepositories, targetDate);
     console.log(`收集到 ${commitsByRepo.length} 个仓库的提交记录\n`);
 
     // 收集截图
     console.log('正在收集测试截图...');
-    const screenshots = await this.screenshotManager.getTodayScreenshots();
+    const screenshots = await this.screenshotManager.getTodayScreenshots(targetDate);
     console.log(`收集到 ${screenshots.length} 张截图\n`);
 
     // 收集文字内容
     const notesDir = path.join(process.cwd(), DIR_NOTES);
-    const notes = await getTodayNotes(notesDir);
+    const notes = await getTodayNotes(notesDir, targetDate);
 
     // 生成日报内容
     console.log('正在生成日报内容...');
@@ -82,7 +86,7 @@ class DailyReportApp {
       notes,
       targetDate,
       reportDate: formatDate(targetDate, 'YYYY-MM-DD'),
-      generatedAt: formatDateTime(targetDate)
+      generatedAt
     });
 
     // 保存日报

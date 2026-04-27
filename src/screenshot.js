@@ -49,7 +49,7 @@ class ScreenshotManager {
   /**
    * 获取今日的所有截图（支持子目录）
    */
-  async getTodayScreenshots() {
+  async getTodayScreenshots(targetDate = new Date()) {
     try {
       await this.init();
       
@@ -60,7 +60,7 @@ class ScreenshotManager {
       const allImages = [...pngFiles, ...jpgFiles, ...jpegFiles];
       
       // 过滤出今日的截图
-      const todayScreenshots = getTodayFiles(allImages);
+      const todayScreenshots = getTodayFiles(allImages, targetDate);
       
       if (todayScreenshots.length > 0) {
         console.log(`找到 ${todayScreenshots.length} 张今日截图（包括子目录）`);

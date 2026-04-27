@@ -7,7 +7,7 @@ const {
   isWeekendOrHoliday,
   applyFuzzyTimePlus1,
   calculateWorkDuration,
-  calculateWorkAndOvertimeHours
+  calculateWorkHours
 } = require('./dateUtils');
 
 // 文件操作工具
@@ -30,7 +30,7 @@ module.exports = {
   isWeekendOrHoliday,
   applyFuzzyTimePlus1,
   calculateWorkDuration,
-  calculateWorkAndOvertimeHours,
+  calculateWorkHours,
   
   // 文件操作工具
   ensureDir,

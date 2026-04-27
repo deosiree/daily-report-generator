@@ -1,5 +1,5 @@
 import { describe, test, expect, beforeEach, afterEach } from 'vitest';
-const { formatDateTime, formatDate, isWorkingHours, isWorkDay, calculateWorkDuration, calculateWorkAndOvertimeHours } = require('../../../src/utils/dateUtils');
+const { formatDateTime, formatDate, isWorkingHours, isWorkDay, calculateWorkDuration, calculateWorkHours } = require('../../../src/utils/dateUtils');
 
 let originalDate;
 
@@ -298,93 +298,172 @@ describe('calculateWorkDuration', () => {
   });
 });
 
-describe('calculateWorkAndOvertimeHours', () => {
-  test('应该计算正常的上午工作时间', () => {
-    const result = calculateWorkAndOvertimeHours('08:30', '12:00');
-    expect(result.morningHours).toBe(3.5);
+describe('calculateWorkHours', () => {
+  // 使用一个已知的工作日日期进行测试（2026-02-06 是周五）
+  const workdayDate = new Date('2026-02-06');
+  // 使用一个已知的周末日期进行测试（2026-02-07 是周六）
+  const weekendDate = new Date('2026-02-07');
+
+  describe('工作日场景', () => {
+    test('应该计算正常的上午工作时间', () => {
+      const result = calculateWorkHours('12:00', { date: workdayDate, applyFuzzyTime: false });
+      expect(result.morningHours).toBe(3.5);
+      expect(result.workStartTime).toBe('08:30');
+    });
+
+    test('应该计算正常的下午工作时间', () => {
+      const result = calculateWorkHours('17:00', { date: workdayDate, applyFuzzyTime: false });
+      expect(result.afternoonHours).toBe(3.5);
+    });
+
+    test('应该计算加班时间', () => {
+      const result = calculateWorkHours('19:00', { date: workdayDate, applyFuzzyTime: false });
+      expect(result.overtimeHours).toBe(0.5);
+      expect(result.overtimeStartTime).toBe('18:30');
+    });
+
+    test('应该计算完整工作时间', () => {
+      const result = calculateWorkHours('17:30', { date: workdayDate, applyFuzzyTime: false });
+      expect(result.workHours).toBe(8);
+      expect(result.overtimeHours).toBe(0);
+      expect(result.workHoursAll).toBe(8);
+    });
+
+    test('应该处理上午早退的情况', () => {
+      const result = calculateWorkHours('11:00', { date: workdayDate, applyFuzzyTime: false });
+      expect(result.morningHours).toBe(2.5);
+      expect(result.afternoonHours).toBe(0);
+    });
+
+    test('应该处理下午早退的情况', () => {
+      const result = calculateWorkHours('16:00', { date: workdayDate, applyFuzzyTime: false });
+      expect(result.afternoonHours).toBe(2.5);
+    });
+
+    test('应该处理跨午休的时间', () => {
+      const result = calculateWorkHours('14:00', { date: workdayDate, applyFuzzyTime: false });
+      expect(result.morningHours).toBe(4);
+      expect(result.afternoonHours).toBe(0.5);
+    });
+
+    test('应该限制上午最长工作时间', () => {
+      const result = calculateWorkHours('13:00', { date: workdayDate, applyFuzzyTime: false });
+      expect(result.morningHours).toBe(4);
+    });
+
+    test('应该限制下午最长工作时间', () => {
+      const result = calculateWorkHours('22:00', { date: workdayDate, applyFuzzyTime: false });
+      expect(result.afternoonHours).toBe(4);
+    });
+
+    test('应该处理半天工作（仅上午）', () => {
+      const result = calculateWorkHours('12:30', { date: workdayDate, applyFuzzyTime: false });
+      expect(result.morningHours).toBe(4);
+      expect(result.afternoonHours).toBe(0);
+    });
+
+    test('应该处理半天工作（仅下午）', () => {
+      const result = calculateWorkHours('18:00', { 
+        date: workdayDate, 
+        mockStartTime: '14:00',
+        applyFuzzyTime: false 
+      });
+      expect(result.morningHours).toBe(0);
+      expect(result.afternoonHours).toBe(4);
+    });
+
+    test('应该正确计算总工作时间（包含加班）', () => {
+      const result = calculateWorkHours('20:00', { date: workdayDate, applyFuzzyTime: false });
+      expect(result.workHours).toBe(8);
+      expect(result.overtimeHours).toBe(1.5);
+      expect(result.workHoursAll).toBe(9.5);
+    });
+
+    test('应该处理时间精度（29分钟）', () => {
+      const result = calculateWorkHours('17:29', { date: workdayDate, applyFuzzyTime: false });
+      expect(result.afternoonHours).toBe(3.5);
+    });
+
+    test('应该处理时间精度（31分钟）', () => {
+      const result = calculateWorkHours('17:31', { date: workdayDate, applyFuzzyTime: false });
+      expect(result.afternoonHours).toBe(4);
+    });
+
+    test('应该支持 mockStartTime 参数', () => {
+      const result = calculateWorkHours('17:30', { 
+        date: workdayDate, 
+        mockStartTime: '09:00',
+        applyFuzzyTime: false 
+      });
+      expect(result.workStartTime).toBe('09:00');
+      expect(result.morningHours).toBe(3.5); // min(12:30, 17:30) - 09:00 = 3.5
+    });
   });
 
-  test('应该计算正常的下午工作时间', () => {
-    const result = calculateWorkAndOvertimeHours('08:30', '17:00');
-    expect(result.afternoonHours).toBe(3.5);
+  describe('周末/节假日场景', () => {
+    test('应该计算周末的加班时间', () => {
+      const result = calculateWorkHours('18:00', { date: weekendDate, applyFuzzyTime: false });
+      expect(result.workStartTime).toBe('11:00');
+      expect(result.overtimeStartTime).toBe('11:00');
+      expect(result.morningHours).toBe(0);
+      expect(result.afternoonHours).toBe(0);
+      expect(result.overtimeHours).toBe(7);
+      expect(result.workHoursAll).toBe(7);
+    });
+
+    test('应该处理周末早于11:00下班', () => {
+      const result = calculateWorkHours('10:00', { date: weekendDate, applyFuzzyTime: false });
+      expect(result.overtimeHours).toBe(0);
+      expect(result.workHoursAll).toBe(0);
+    });
+
+    test('应该处理周末整天加班', () => {
+      const result = calculateWorkHours('22:00', { date: weekendDate, applyFuzzyTime: false });
+      expect(result.overtimeHours).toBe(11);
+      expect(result.workHoursAll).toBe(11);
+    });
   });
 
-  test('应该计算加班时间', () => {
-    const result = calculateWorkAndOvertimeHours('08:30', '19:00');
-    expect(result.overtimeHours).toBe(0.5);
+  describe('模糊时间处理', () => {
+    test('应该默认应用模糊时间', () => {
+      const result = calculateWorkHours('19:15', { date: workdayDate });
+      // 19:15 + 5分钟 = 19:20，向下取整到0.5h = 19:00，+1分钟 = 19:01
+      expect(result.fuzzyTimeApplied).toBe(true);
+      expect(result.processedEndTime).toMatch(/19:01:00/);
+    });
+
+    test('应该支持禁用模糊时间', () => {
+      const result = calculateWorkHours('19:15', { 
+        date: workdayDate, 
+        applyFuzzyTime: false 
+      });
+      expect(result.fuzzyTimeApplied).toBe(false);
+      expect(result.processedEndTime).toBe('19:15');
+    });
+
+    test('应该支持自定义模糊时间', () => {
+      const result = calculateWorkHours('19:15', { 
+        date: workdayDate,
+        config: { fuzzyTime: 10 }
+      });
+      expect(result.fuzzyTimeMinutes).toBe(10);
+    });
   });
 
-  test('应该计算完整工作时间', () => {
-    const result = calculateWorkAndOvertimeHours('08:30', '17:30');
-    expect(result.workHours).toBe(8);
-    expect(result.overtimeHours).toBe(0);
-  });
-
-  test('应该处理上午迟到的情况', () => {
-    const result = calculateWorkAndOvertimeHours('10:00', '12:30');
-    expect(result.morningHours).toBe(2.5);
-  });
-
-  test('应该处理下午早退的情况', () => {
-    const result = calculateWorkAndOvertimeHours('08:30', '16:00');
-    expect(result.afternoonHours).toBe(2.5);
-  });
-
-  test('应该处理跨午休的时间', () => {
-    const result = calculateWorkAndOvertimeHours('08:30', '14:00');
-    expect(result.morningHours).toBe(4);
-    expect(result.afternoonHours).toBe(0.5);
-  });
-
-  test('应该限制上午最长工作时间', () => {
-    const result = calculateWorkAndOvertimeHours('06:00', '13:00');
-    expect(result.morningHours).toBe(4);
-  });
-
-  test('应该限制下午最长工作时间', () => {
-    const result = calculateWorkAndOvertimeHours('08:30', '22:00');
-    expect(result.afternoonHours).toBe(4);
-  });
-
-  test('应该处理半天工作（仅上午）', () => {
-    const result = calculateWorkAndOvertimeHours('08:30', '12:30');
-    expect(result.morningHours).toBe(4);
-    expect(result.afternoonHours).toBe(0);
-  });
-
-  test('应该处理半天工作（仅下午）', () => {
-    const result = calculateWorkAndOvertimeHours('14:00', '18:00');
-    expect(result.morningHours).toBe(0);
-    expect(result.afternoonHours).toBe(4);
-  });
-
-  test('应该正确计算总工作时间', () => {
-    const result = calculateWorkAndOvertimeHours('08:30', '18:00');
-    expect(result.workHours).toBe(8);
-    expect(result.workHoursAll).toBe(8);
-  });
-
-  test('应该正确计算总工作时间（包含加班）', () => {
-    const result = calculateWorkAndOvertimeHours('08:30', '20:00');
-    expect(result.workHoursAll).toBe(9.5);
-  });
-
-  test('应该处理时间精度（29分钟）', () => {
-    const result = calculateWorkAndOvertimeHours('08:30', '17:29');
-    expect(result.afternoonHours).toBe(3.5);
-  });
-
-  test('应该处理时间精度（31分钟）', () => {
-    const result = calculateWorkAndOvertimeHours('08:30', '17:31');
-    expect(result.afternoonHours).toBe(4);
-  });
-
-  test('应该返回完整的计算结果对象', () => {
-    const result = calculateWorkAndOvertimeHours('08:30', '17:30');
-    expect(result).toHaveProperty('morningHours');
-    expect(result).toHaveProperty('afternoonHours');
-    expect(result).toHaveProperty('workHours');
-    expect(result).toHaveProperty('overtimeHours');
-    expect(result).toHaveProperty('workHoursAll');
+  describe('返回值完整性', () => {
+    test('应该返回完整的计算结果对象', () => {
+      const result = calculateWorkHours('17:30', { date: workdayDate, applyFuzzyTime: false });
+      expect(result).toHaveProperty('morningHours');
+      expect(result).toHaveProperty('afternoonHours');
+      expect(result).toHaveProperty('workHours');
+      expect(result).toHaveProperty('overtimeHours');
+      expect(result).toHaveProperty('workHoursAll');
+      expect(result).toHaveProperty('workStartTime');
+      expect(result).toHaveProperty('overtimeStartTime');
+      expect(result).toHaveProperty('isWeekendOrHoliday');
+      expect(result).toHaveProperty('dateType');
+      expect(result).toHaveProperty('processedEndTime');
+      expect(result).toHaveProperty('originalEndTime');
+    });
   });
 });

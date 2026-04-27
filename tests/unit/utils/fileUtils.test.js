@@ -263,6 +263,7 @@ describe('getTodayFiles', () => {
     const result = getTodayFiles(files);
     expect(result.length).toBeGreaterThan(0);
   });
+
 });
 
 describe('getTodayNotes', () => {
@@ -323,4 +324,5 @@ describe('getTodayNotes', () => {
     const result = await getTodayNotes('/notes');
     expect(result).toEqual([]);
   });
+
 });

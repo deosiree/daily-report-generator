@@ -4,7 +4,7 @@ const {
   formatDate,
   formatDateTime,
   writeFile,
-  calculateWorkAndOvertimeHours,
+  calculateWorkHours,
   applyFuzzyTimePlus1
 } = require('./utils');
 const { getDailyReportDir } = require('./utils/reportPath');
@@ -43,15 +43,22 @@ class ReportGenerator {
     const displayEndTime = applyFuzzyTimePlus1(workEndTime, fuzzyMinutes);
 
     // 计算上班时间和加班时间（支持周末/法定节假日整天加班）
-    const { morningHours, afternoonHours, workHours, overtimeHours, workHoursAll } = calculateWorkAndOvertimeHours(
-      workStartTime,
-      displayEndTime,
-      { config: this.config, date: baseDate }
-    );
+    // 注意：新函数内部会处理模糊时间，但这里已经处理过了，所以传入处理后的时间并禁用模糊时间
+    const options = {
+      date: baseDate,
+      config: this.config,
+      applyFuzzyTime: false  // 已经手动处理过模糊时间
+    };
+    // 只有在明确提供了 workStartTime 时才使用它，否则根据日期类型自动确定
+    if (workStartTime) {
+      options.mockStartTime = workStartTime;
+    }
+    const result = calculateWorkHours(displayEndTime, options);
+    const { morningHours, afternoonHours, workHours, overtimeHours, workHoursAll, workStartTime: actualWorkStartTime } = result;
 
     let markdown = `# ${this.config.reportTemplate.title} - ${today}\n\n`;
     markdown += `**生成时间**: ${now}\n\n`;
-    markdown += `**时间区间**: ${workStartTime} ~ ${displayEndTime}\n\n`;
+    markdown += `**时间区间**: ${actualWorkStartTime} ~ ${displayEndTime}\n\n`;
     markdown += `**上午时间**: ${morningHours}小时\n\n`;
     markdown += `**下午时间**: ${afternoonHours}小时\n\n`;
     markdown += `**加班时间**: ${overtimeHours}小时\n\n`;

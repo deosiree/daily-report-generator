@@ -2,16 +2,30 @@ const simpleGit = require('simple-git');
 const fs = require('fs-extra');
 const path = require('path');
 const { formatDate } = require('./utils');
-const { HOURS_PER_DAY, MILLIS_PER_MINUTE, MILLIS_PER_HOUR, DIR_GIT } = require('./constants');
+const { HOURS_PER_DAY, MILLIS_PER_HOUR, DIR_GIT } = require('./constants');
 
 /**
  * Git提交记录收集器
  */
 class GitCollector {
+  constructor() {
+    this.skipDirNames = new Set([
+      DIR_GIT,
+      'node_modules',
+      'dist',
+      'build',
+      'coverage',
+      'reports',
+      'screenshots',
+      'html'
+    ]);
+    this.maxDiscoveryDepth = 4;
+  }
+
   /**
    * 收集指定仓库今日的提交记录
    */
-  async collectTodayCommits(repoPath) {
+  async collectTodayCommits(repoPath, targetDate = new Date()) {
     try {
       const git = simpleGit(repoPath);
       
@@ -22,16 +36,15 @@ class GitCollector {
         return [];
       }
 
-      const today = formatDate();
-      const yesterday = formatDate(new Date(Date.now() - HOURS_PER_DAY * MILLIS_PER_HOUR));
-      const tomorrow = formatDate(new Date(Date.now() + HOURS_PER_DAY * MILLIS_PER_HOUR));
+      const today = formatDate(targetDate);
+      const tomorrow = formatDate(new Date(new Date(targetDate).getTime() + HOURS_PER_DAY * MILLIS_PER_HOUR));
 
       // 获取今日的提交记录
       // 注意：simple-git 需要使用 '--since' / '--until' 形式，否则会生成类似
       // "since=2025-12-22" 这样的参数，导致 Git 报错 ambiguous argument
       const log = await git.log({
-        '--since': today+" 00:00",
-        '--until': tomorrow+" 00:00",
+        '--since': `${today} 00:00`,
+        '--until': `${tomorrow} 00:00`,
         '--stat': null
       });
     
@@ -65,44 +78,81 @@ class GitCollector {
   async discoverGitRepos(paths = []) {
     const repoSet = new Set();
 
+    const scanDirectory = async (dirPath, depth = 0) => {
+      let stat;
+      try {
+        stat = await fs.stat(dirPath);
+      } catch {
+        return;
+      }
+
+      if (!stat.isDirectory()) {
+        return;
+      }
+
+      if (depth > this.maxDiscoveryDepth) {
+        return;
+      }
+
+      const gitDirPath = path.join(dirPath, DIR_GIT);
+      const hasGitDir = await fs.pathExists(gitDirPath).catch(() => false);
+
+      if (hasGitDir) {
+        repoSet.add(dirPath);
+        return;
+      }
+
+      try {
+        const git = simpleGit(dirPath);
+        const isRepo = await git.checkIsRepo();
+        if (isRepo) {
+          repoSet.add(dirPath);
+          return;
+        }
+      } catch {
+        // 忽略 simple-git 无法识别的目录
+      }
+
+      let entries = [];
+      try {
+        entries = await fs.readdir(dirPath);
+      } catch {
+        return;
+      }
+
+      for (const entry of entries) {
+        if (this.skipDirNames.has(entry)) {
+          continue;
+        }
+
+        const entryPath = path.join(dirPath, entry);
+
+        try {
+          const entryStat = await fs.stat(entryPath);
+          if (!entryStat.isDirectory()) {
+            continue;
+          }
+
+          const childGitDir = path.join(entryPath, DIR_GIT);
+          const hasChildGitDir = await fs.pathExists(childGitDir);
+          if (hasChildGitDir) {
+            repoSet.add(entryPath);
+            continue;
+          }
+
+          await scanDirectory(entryPath, depth + 1);
+        } catch {
+          // 忽略无法访问的子目录
+        }
+      }
+    };
+
     for (const rawPath of paths) {
       if (!rawPath) continue;
 
       const basePath = path.resolve(rawPath);
 
-      try {
-        const stat = await fs.stat(basePath);
-        if (!stat.isDirectory()) {
-          continue;
-        }
-
-        // 情况一：当前目录本身是 Git 仓库
-        const git = simpleGit(basePath);
-        const isRepo = await git.checkIsRepo();
-        if (isRepo) {
-          repoSet.add(basePath);
-        }
-
-        // 情况二：扫描子目录，查找包含 .git 的目录（视为 Git 仓库）
-        const entries = await fs.readdir(basePath);
-        for (const entry of entries) {
-          const entryPath = path.join(basePath, entry);
-          try {
-            const entryStat = await fs.stat(entryPath);
-            if (!entryStat.isDirectory()) continue;
-
-            const gitDir = path.join(entryPath, DIR_GIT);
-            const hasGitDir = await fs.pathExists(gitDir);
-            if (hasGitDir) {
-              repoSet.add(entryPath);
-            }
-          } catch {
-            // 忽略无法访问的子目录
-          }
-        }
-      } catch {
-        // 忽略不存在或无法访问的路径
-      }
+      await scanDirectory(basePath);
     }
 
     return Array.from(repoSet);
@@ -111,14 +161,14 @@ class GitCollector {
   /**
    * 收集所有仓库的提交记录（支持根目录自动扫描 Git 仓库）
    */
-  async collectAllRepos(repoPaths) {
+  async collectAllRepos(repoPaths, targetDate = new Date()) {
     const allCommits = [];
 
     // 根据配置路径自动发现所有实际 Git 仓库
     const discoveredRepos = await this.discoverGitRepos(repoPaths || []);
 
     for (const repoPath of discoveredRepos) {
-      const commits = await this.collectTodayCommits(repoPath);
+      const commits = await this.collectTodayCommits(repoPath, targetDate);
       
       if (commits.length > 0) {
         allCommits.push({

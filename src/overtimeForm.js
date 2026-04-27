@@ -8,7 +8,7 @@ const path = require('path');
 const fs = require('fs-extra');
 const ExcelJS = require('exceljs');
 const dayjs = require('dayjs');
-const { isWeekendOrHoliday, applyFuzzyTimePlus1, dateToExcelSerial } = require('./utils/dateUtils');
+const { isWeekendOrHoliday, applyFuzzyTimePlus1, dateToExcelSerial, getTimeConfiguration } = require('./utils/dateUtils');
 const {
   OVERTIME_FORM_TABLE_DEFAULTS,
   OVERTIME_FORM_FILE_SUFFIX,
@@ -91,8 +91,8 @@ async function ensureMonthOvertimeFile(templateDir, targetDir, templateFileName,
  * @param {Excel.Worksheet} worksheet
  * @param {number} currentMonth 当前月份（1-12）
  * @param {Object} table 表结构配置
- * @param {dayjs.Dayjs} today 今日（用于匹配“当日记录”）
- * @returns {{ targetRow: number, lastRowWithDate: number, isNewMonth: boolean, usedTodayRow: boolean }}
+ * @param {dayjs.Dayjs} today 今日（用于匹配"当日记录"）
+ * @returns {{ targetRow: number, lastRowWithDate: number, lastRowOfCurrentMonth: number, isNewMonth: boolean, usedTodayRow: boolean }}
  */
 function findTargetRow(worksheet, currentMonth, table, today) {
   const { dateCol, dataStartRow } = table;
@@ -135,18 +135,19 @@ function findTargetRow(worksheet, currentMonth, table, today) {
 
   // 优先：如果今天已经有记录，则返回该行用于覆盖
   if (todayRow >= 0) {
-    return { targetRow: todayRow, lastRowWithDate, isNewMonth: false, usedTodayRow: true };
+    return { targetRow: todayRow, lastRowWithDate, lastRowOfCurrentMonth, isNewMonth: false, usedTodayRow: true };
   }
 
   const hasCurrentMonth = lastRowOfCurrentMonth >= 0;
   const currentMonthStartsAtTop = hasCurrentMonth && firstRowOfCurrentMonth === dataStartRow;
 
   if (currentMonthStartsAtTop) {
-    return { targetRow: lastRowOfCurrentMonth + 1, lastRowWithDate, isNewMonth: false, usedTodayRow: false };
+    return { targetRow: lastRowOfCurrentMonth + 1, lastRowWithDate, lastRowOfCurrentMonth, isNewMonth: false, usedTodayRow: false };
   }
   return {
     targetRow: dataStartRow,
     lastRowWithDate,
+    lastRowOfCurrentMonth,
     isNewMonth: lastRowWithDate >= dataStartRow,
     usedTodayRow: false
   };
@@ -230,14 +231,13 @@ async function fillOvertimeForm(config, workEndTime, targetDate = null) {
     throw new Error(`工作表 "${sheetName}" 不存在，可用: ${workbook.worksheets.map(ws => ws.name).join(', ')}`);
   }
 
-  const { targetRow, lastRowWithDate, usedTodayRow } = findTargetRow(worksheet, currentMonth, table, today);
+  const { targetRow, lastRowWithDate, lastRowOfCurrentMonth, usedTodayRow } = findTargetRow(worksheet, currentMonth, table, today);
 
   const fuzzyTime = config.fuzzyTime ?? 5;
-  const overtimeStartWorkday = config.overtimeStartWorkday || '18:30';
-  const overtimeStartWeekend = config.overtimeStartWeekend || '11:00';
-
-  const isWeekendHoliday = isWeekendOrHoliday(baseDate);
-  const startTimeStr = isWeekendHoliday ? overtimeStartWeekend : overtimeStartWorkday;
+  
+  // 使用新函数获取时间配置（统一逻辑）
+  const timeConfig = getTimeConfiguration(baseDate, { config: config });
+  const startTimeStr = timeConfig.overtimeStartTime;  // 加班开始时间
   const endTimeStr = applyFuzzyTimePlus1(workEndTime, fuzzyTime);
 
   const dateSerial = dateToExcelSerial(today);
@@ -263,13 +263,23 @@ async function fillOvertimeForm(config, workEndTime, targetDate = null) {
 
   await workbook.xlsx.writeFile(filePath);
 
-  // 记录调试信息：上一条记录日期 & 本次是否覆盖当日行
+  // 记录调试信息：本月的最后一个记录日期 & 本次是否覆盖当日行
+  // 无论是覆盖模式还是追加模式，都显示本月的最后一个记录日期
   let lastDateStr = '无';
-  if (lastRowWithDate >= 0) {
-    const lastDateCell = worksheet.getCell(lastRowWithDate + 1, table.dateCol + 1);
-    const lastDateVal = getDateFromCell(lastDateCell);
-    if (lastDateVal && lastDateVal.isValid()) {
-      lastDateStr = lastDateVal.format('YYYY/MM/DD');
+  
+  if (usedTodayRow) {
+    // 覆盖模式：本月的最后一个记录日期就是今天（因为今天已经有记录了）
+    // 直接使用今天的日期，因为我们已经写入了
+    lastDateStr = today.format('YYYY/MM/DD');
+  } else {
+    // 追加模式：使用本月的最后一个记录行（今天之前的最后一条记录）
+    const rowToCheck = lastRowOfCurrentMonth >= 0 ? lastRowOfCurrentMonth : lastRowWithDate;
+    if (rowToCheck >= 0) {
+      const lastDateCell = worksheet.getCell(rowToCheck + 1, table.dateCol + 1);
+      const lastDateVal = getDateFromCell(lastDateCell);
+      if (lastDateVal && lastDateVal.isValid()) {
+        lastDateStr = lastDateVal.format('YYYY/MM/DD');
+      }
     }
   }
   const modeDesc = usedTodayRow ? '覆盖本日记录' : '追加到下一行';
