@@ -65,6 +65,7 @@ const DIR_OVERTIME_TEMPLATE = '初始申请表备份';  // 加班申请表模板
 const INITIAL_MONTHLY_REPORT_FILE = '初始月报.md';
 const WORK_REFERENCE_FILE = '工作内容参考.xlsx';
 const FINAL_MONTHLY_REPORT_FILE = '月报.md';
+const DAILY_SUM_MONTHLY_REPORT_FILE = 'DailySum月报.md';
 const OVERTIME_FORM_FILE_SUFFIX = '月加班申请单.xlsx';
 
 // 年/月后缀（用于目录命名）
@@ -149,6 +150,7 @@ module.exports = {
   INITIAL_MONTHLY_REPORT_FILE,
   WORK_REFERENCE_FILE,
   FINAL_MONTHLY_REPORT_FILE,
+  DAILY_SUM_MONTHLY_REPORT_FILE,
   OVERTIME_FORM_FILE_SUFFIX,
   YEAR_SUFFIX,
   MONTH_SUFFIX,

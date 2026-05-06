@@ -57,14 +57,19 @@ async function parseDailyReport(filePath, date) {
       const projectName = projectMatch[1].trim();
       const projectContent = projectMatch[2];
       
-      // 提取提交信息：- **hash** - message
+      // 提取提交信息：- **hash** - message，后面可选作者/时间信息
       const commits = [];
-      const commitRegex = /-\s*\*\*([^\*]+)\*\*\s*-\s*([^\n]+)/g;
+      const commitRegex = /-\s*\*\*([^\*]+)\*\*\s*-\s*([^\n]+)([\s\S]*?)(?=\n-\s*\*\*|\n####\s*📁|\n##\s*[🧪📝⚠️📅]|$)/g;
       let commitMatch;
       
       while ((commitMatch = commitRegex.exec(projectContent)) !== null) {
         const message = commitMatch[2].trim();
-        commits.push({ message });
+        const commitMeta = commitMatch[3] || '';
+        const authorMatch = commitMeta.match(/-\s*作者:\s*([^\n]+)/);
+        commits.push({
+          message,
+          author: authorMatch ? authorMatch[1].trim() : ''
+        });
       }
       
       if (commits.length > 0) {

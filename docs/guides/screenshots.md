@@ -38,7 +38,7 @@ powershell -ExecutionPolicy Bypass -File scripts\screenshot.ps1
 先获取推荐路径：
 
 ```bash
-npm run setup-sharex
+pnpm setup-sharex
 ```
 
 然后在 ShareX 中设置：

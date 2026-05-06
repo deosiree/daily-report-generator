@@ -7,6 +7,7 @@
 - 生成单日日报，支持 `--mockDate`、`--mockStart`、`--mockEnd` 回填历史记录
 - 基于已有日报生成上一个完整自然周的周报
 - 基于已有日报生成初始月报、工作内容参考和最终月报
+- 基于已有日报生成按日归纳的 `DailySum月报.md`
 - 递归收集截图目录中的当日图片
 - 扫描配置的 Git 仓库或根目录，自动汇总提交
 - 按月份维护加班申请单 Excel
@@ -16,7 +17,7 @@
 ### 1. 安装依赖
 
 ```bash
-npm install
+pnpm install
 ```
 
 或使用：
@@ -37,28 +38,53 @@ scripts\install.bat
     "C:/path/to/repo-root"
   ],
   "reportOutputDir": "./reports",
-  "screenshotDir": "./screenshots"
+  "screenshotDir": "./screenshots",
+  "monthlyDailySum": {
+    "allowedAuthors": ["惠岩", "Deosiree", "deosiree"],
+    "defaultSummary": "当日主要完成例行工作推进、沟通与整理。"
+  }
 }
 ```
 
 字段说明见 [配置参考](docs/reference/configuration.md)。
 
+`monthlyDailySum` 说明：
+
+- `allowedAuthors` 只过滤 commit 展示，不再决定整天是否输出
+- `defaultSummary` 用于“当天有日报、但没有可保留 commit”时的日级兜底总结
+- `DailySum月报.md` 中的摘要不再带 `当日总结：` / `总结：` 前缀
+
+如需启用 LLM 摘要，在根目录创建 `.env`：
+
+```bash
+DEEPSEEK_API_KEY=your_api_key
+DEEPSEEK_BASE_URL=https://api.deepseek.com
+DEEPSEEK_MODEL=deepseek-chat
+```
+
 ### 3. 运行常用命令
 
 | 命令 | 作用 |
 |------|------|
-| `npm start` | 生成当日日报 |
-| `npm run weekly` | 生成上一个完整自然周的周报 |
-| `npm run monthly` | 生成初始月报和 `工作内容参考.xlsx` |
-| `npm run monthly:final` | 生成最终月报 |
-| `npm test` | 运行测试 |
+| `pnpm start` | 生成当日日报 |
+| `pnpm weekly` | 生成上一个完整自然周的周报 |
+| `pnpm monthly` | 生成初始月报和 `工作内容参考.xlsx` |
+| `pnpm monthly:final` | 生成最终月报 |
+| `pnpm monthly:dailySum` | 生成按日归纳的 `DailySum月报.md` |
+| `pnpm test` | 运行测试 |
 
 如果要指定月份生成月报，可直接运行：
 
 ```bash
 node src/generateMonthlyReport.js 2026 2
 node src/generateMonthlyReport.js 2026 2 --final
+node src/generateMonthlyReportByDailySum.js 2026 2
 ```
+
+兼容说明：
+
+- 仍可继续使用 `npm run <script>`
+- 默认维护的锁文件已切换为 `pnpm-lock.yaml`
 
 ## 常见入口
 

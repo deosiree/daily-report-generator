@@ -11,7 +11,7 @@
 生成当日日报：
 
 ```bash
-npm start
+pnpm start
 ```
 
 等同于：
@@ -39,7 +39,7 @@ node src/generateReport.js --mockStart 08:30 --mockEnd 18:30 --mockDate 2026-04-
 生成周报：
 
 ```bash
-npm run weekly
+pnpm weekly
 ```
 
 等同于：
@@ -68,7 +68,7 @@ node src/generateWeeklyReport.js
 本月：
 
 ```bash
-npm run monthly
+pnpm monthly
 ```
 
 指定年月：
@@ -96,7 +96,7 @@ node src/generateMonthlyReport.js 2026 2
 本月：
 
 ```bash
-npm run monthly:final
+pnpm monthly:final
 ```
 
 指定年月：
@@ -115,6 +115,36 @@ node src/generateMonthlyReport.js 2026 2 --final
 node src/generateMonthlyReport.js 2026 2
 node src/generateMonthlyReport.js 2026 2 --final
 ```
+
+## 日维归纳月报
+
+直接基于日报生成按日汇总的月报：
+
+```bash
+pnpm monthly:dailySum
+```
+
+指定年月：
+
+```bash
+node src/generateMonthlyReportByDailySum.js 2026 2
+```
+
+输出：
+
+- `DailySum月报.md`
+
+结构说明：
+
+- 第一个一级标题固定为 `工时统计`
+- 后续按天生成一级标题，格式为 `YYYY/MM/DD-HH:mm-HH:mm-工时`
+- 每天先输出 `当日总结`
+- 每个项目为二级标题，包含 `总结` 和过滤后的 commit 列表
+
+LLM 摘要说明：
+
+- 通过根目录 `.env` 中的 `DEEPSEEK_*` 配置启用
+- 未配置或调用失败时，月报仍会生成，只跳过摘要内容
 
 ## 加班申请表
 

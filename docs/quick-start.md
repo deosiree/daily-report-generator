@@ -9,7 +9,7 @@
 ## 1. 安装
 
 ```bash
-npm install
+pnpm install
 ```
 
 或：
@@ -55,7 +55,7 @@ scripts\install.bat
 生成当日日报：
 
 ```bash
-npm start
+pnpm start
 ```
 
 等同于：
@@ -78,10 +78,11 @@ node src/generateReport.js --mockStart 08:30 --mockEnd 18:30 --mockDate 2026-04-
 
 ## 4. 常用下一步
 
-- 生成周报：`npm run weekly`
-- 生成初始月报：`npm run monthly`
-- 生成最终月报：`npm run monthly:final`
-- 跑测试：`npm test`
+- 生成周报：`pnpm weekly`
+- 生成初始月报：`pnpm monthly`
+- 生成最终月报：`pnpm monthly:final`
+- 生成日维归纳月报：`pnpm monthly:dailySum`
+- 跑测试：`pnpm test`
 
 按任务查看：
 

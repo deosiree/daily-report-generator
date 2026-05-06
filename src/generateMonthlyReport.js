@@ -36,7 +36,10 @@ async function main() {
       console.log(`   - 初始月报: ${result.initialReportPath}`);
       console.log(`   - 工作内容参考: ${result.workReferencePath}`);
       console.log(`\n请编辑工作内容参考.xlsx，填写工时和工作内容后，运行:`);
-      console.log(`   node src/generateMonthlyReport.js ${year || ''} ${month || ''} --final\n`);
+      if (year && month) {
+        console.log(`   node src/generateMonthlyReport.js ${year} ${month} --final`);
+      }
+      console.log(`   或 pnpm monthly:final\n`);
     }
     
     process.exit(0);
@@ -47,4 +50,3 @@ async function main() {
 }
 
 main();
-

@@ -18,7 +18,11 @@
     "C:/path/to/repo-root"
   ],
   "reportOutputDir": "./reports",
-  "screenshotDir": "./screenshots"
+  "screenshotDir": "./screenshots",
+  "monthlyDailySum": {
+    "allowedAuthors": ["惠岩", "Deosiree", "deosiree"],
+    "defaultSummary": "当日主要完成例行工作推进、沟通与整理。"
+  }
 }
 ```
 
@@ -67,6 +71,42 @@
 - 含义：截图目录
 - 默认：`./screenshots`
 - 规则：程序会递归搜索该目录和所有子目录
+
+### `monthlyDailySum.allowedAuthors`
+
+- 含义：`DailySum月报.md` 中允许保留的 commit 作者白名单
+- 默认：`["惠岩", "Deosiree", "deosiree"]`
+- 规则：
+  - 只有作者在白名单中的 commit 会进入日维归纳月报
+  - 过滤后无 commit 的项目不会输出
+  - 过滤结果不再决定某一天是否输出；只要当日存在日报，该日期就会保留
+
+### `monthlyDailySum.defaultSummary`
+
+- 含义：`DailySum月报.md` 中“有日报但没有可保留 commit”时的日级默认总结
+- 默认：空字符串
+- 规则：
+  - 仅用于日级摘要兜底，不会自动生成项目级二级标题
+  - 当天已有 LLM 生成的日摘要时，优先使用 LLM 摘要
+  - 未配置 `.env`、LLM 调用失败，或该日无项目可归纳时，可用该字段补齐当天总结
+
+## `.env` 配置
+
+如需启用按日归纳月报中的 LLM 摘要，可在根目录创建 `.env`：
+
+```bash
+DEEPSEEK_API_KEY=your_api_key
+DEEPSEEK_BASE_URL=https://api.deepseek.com
+DEEPSEEK_MODEL=deepseek-chat
+```
+
+字段说明：
+
+- `DEEPSEEK_API_KEY`：DeepSeek API Key
+- `DEEPSEEK_BASE_URL`：兼容 OpenAI 协议的接口地址，缺省为 `https://api.deepseek.com`
+- `DEEPSEEK_MODEL`：调用的模型名，例如 `deepseek-chat`
+
+若未配置 `.env` 或模型调用失败，`pnpm monthly:dailySum` 仍会生成文档，但会跳过摘要内容。
 
 ## 加班相关配置
 

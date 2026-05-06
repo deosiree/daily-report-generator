@@ -5,6 +5,7 @@ const {
   INITIAL_MONTHLY_REPORT_FILE,
   WORK_REFERENCE_FILE,
   FINAL_MONTHLY_REPORT_FILE,
+  DAILY_SUM_MONTHLY_REPORT_FILE,
   OVERTIME_FORM_FILE_SUFFIX,
   YEAR_SUFFIX,
   MONTH_SUFFIX
@@ -66,6 +67,13 @@ function getFinalMonthlyReportPath(config = {}, year, month) {
 }
 
 /**
+ * 获取日维度归纳月报路径：reports/[YYYY]年/[M]月/DailySum月报.md
+ */
+function getDailySumMonthlyReportPath(config = {}, year, month) {
+  return path.join(getMonthFolder(config, year, month), DAILY_SUM_MONTHLY_REPORT_FILE);
+}
+
+/**
  * 获取加班申请单路径：reports/[YYYY]年/[M]月/[M]月加班申请单.xlsx
  * 注意：仅负责相对路径，是否 resolve 为绝对路径由调用方决定
  */
@@ -82,6 +90,7 @@ module.exports = {
   getInitialMonthlyReportPath,
   getWorkReferencePath,
   getFinalMonthlyReportPath,
+  getDailySumMonthlyReportPath,
   getOvertimeFormPath
 };
 

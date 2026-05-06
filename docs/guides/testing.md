@@ -9,13 +9,13 @@
 ## 常用命令
 
 ```bash
-npm test
-npm run test:unit
-npm run test:integration
-npm run test:e2e
-npm run test:coverage
-npm run test:watch
-npm run test:ui
+pnpm test
+pnpm test:unit
+pnpm test:integration
+pnpm test:e2e
+pnpm test:coverage
+pnpm test:watch
+pnpm test:ui
 ```
 
 ## 建议的检查顺序
@@ -23,7 +23,7 @@ npm run test:ui
 ### 1. 先验证命令入口
 
 ```bash
-npm run
+pnpm run
 ```
 
 确认 `monthly`、`monthly:final`、`weekly` 等脚本都已出现。
@@ -31,28 +31,29 @@ npm run
 ### 2. 跑完整测试
 
 ```bash
-npm test
+pnpm test
 ```
 
 ### 3. 只验证某一类问题
 
-- 单元测试：`npm run test:unit`
-- 集成测试：`npm run test:integration`
-- E2E：`npm run test:e2e`
+- 单元测试：`pnpm test:unit`
+- 集成测试：`pnpm test:integration`
+- E2E：`pnpm test:e2e`
 
 ### 4. 看覆盖率或交互界面
 
-- 覆盖率：`npm run test:coverage`
-- UI：`npm run test:ui`
+- 覆盖率：`pnpm test:coverage`
+- UI：`pnpm test:ui`
 
 ## 手动验证建议
 
 除了自动化测试，建议至少做一次手动检查：
 
-- 执行 `npm start`，确认日报能生成
-- 执行 `npm run weekly`，确认周报能生成
-- 执行 `npm run monthly`，确认初始月报和 `工作内容参考.xlsx` 能生成
-- 执行 `npm run monthly:final`，确认最终月报能生成
+- 执行 `pnpm start`，确认日报能生成
+- 执行 `pnpm weekly`，确认周报能生成
+- 执行 `pnpm monthly`，确认初始月报和 `工作内容参考.xlsx` 能生成
+- 执行 `pnpm monthly:final`，确认最终月报能生成
+- 执行 `pnpm monthly:dailySum`，确认 `DailySum月报.md` 能生成
 
 ## 相关文档
 

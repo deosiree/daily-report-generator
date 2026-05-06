@@ -44,9 +44,23 @@
 
 建议排查：
 
-- 先执行 `npm run monthly`
-- 关闭已打开的 Excel 文件，再执行 `npm run monthly:final`
+- 先执行 `pnpm monthly`
+- 关闭已打开的 Excel 文件，再执行 `pnpm monthly:final`
 - 检查目标月份目录下是否存在 `初始月报.md` 和 `工作内容参考.xlsx`
+
+## 日维归纳月报没有摘要
+
+可能原因：
+
+- 根目录缺少 `.env`
+- `DEEPSEEK_API_KEY` / `DEEPSEEK_MODEL` 未配置
+- 模型请求失败或超时
+
+建议排查：
+
+- 检查 `.env` 中的 `DEEPSEEK_*` 字段
+- 重新执行 `pnpm monthly:dailySum`
+- 若仍失败，先确认文档是否已生成且 commit 列表仍存在；这是降级后的正常行为
 
 ## PowerShell 脚本无法执行
 
@@ -61,15 +75,15 @@ Set-ExecutionPolicy -ExecutionPolicy RemoteSigned -Scope CurrentUser
 建议依次检查：
 
 - `node --version` 是否满足项目要求
-- `npm install` 是否在项目根目录执行
+- `pnpm install` 是否在项目根目录执行
 - 必要时清理缓存：
 
 ```bash
-npm cache clean --force
+pnpm store prune
 ```
 
 若网络问题明显，可切换镜像：
 
 ```bash
-npm config set registry https://registry.npmmirror.com
+pnpm config set registry https://registry.npmjs.org/
 ```
