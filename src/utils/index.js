@@ -25,7 +25,8 @@ const {
   DEFAULT_ALLOWED_AUTHORS,
   normalizeAllowedAuthors,
   filterCommitsByAllowedAuthors,
-  filterCommitsByRepo
+  filterCommitsByRepo,
+  filterParsedDailyReportsByAllowedAuthors
 } = require('./authorFilter');
 
 module.exports = {
@@ -51,5 +52,6 @@ module.exports = {
   DEFAULT_ALLOWED_AUTHORS,
   normalizeAllowedAuthors,
   filterCommitsByAllowedAuthors,
-  filterCommitsByRepo
+  filterCommitsByRepo,
+  filterParsedDailyReportsByAllowedAuthors
 };

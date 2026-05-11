@@ -50,7 +50,7 @@ scripts\install.bat
 
 `monthlyDailySum` 说明：
 
-- `allowedAuthors`：作者白名单（字段在此节点下，但会用于**日报代码提交**、**周报代码提交**与 **DailySum 月报**；详见 [配置参考](docs/reference/configuration.md)）。不决定「是否生成当日日报」，只决定哪些提交写入报告
+- `allowedAuthors`：作者白名单（字段在此节点下，用于**日报 / 周报 / DailySum 月报 / 初始月报与工作参考 / 汇总月报**等所有「代码提交」相关输出；详见 [配置参考](docs/reference/configuration.md)）。不决定「是否生成当日日报」，只决定哪些提交写入报告
 - `defaultSummary` 用于“当天有日报、但没有可保留 commit”时的日级兜底总结
 - `DailySum月报.md` 中的摘要不再带 `当日总结：` / `总结：` 前缀
 

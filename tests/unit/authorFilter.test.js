@@ -3,7 +3,8 @@ import { describe, test, expect } from 'vitest';
 const {
   DEFAULT_ALLOWED_AUTHORS,
   filterCommitsByAllowedAuthors,
-  filterCommitsByRepo
+  filterCommitsByRepo,
+  filterParsedDailyReportsByAllowedAuthors
 } = require('../../src/utils/authorFilter');
 
 describe('authorFilter', () => {
@@ -30,5 +31,22 @@ describe('authorFilter', () => {
     );
     expect(out).toHaveLength(1);
     expect(out[0].repository).toBe('r2');
+  });
+
+  test('filterParsedDailyReportsByAllowedAuthors 应逐项目过滤并去掉空项目', () => {
+    const out = filterParsedDailyReportsByAllowedAuthors(
+      [
+        {
+          date: '2026-05-01',
+          projects: [
+            { name: 'a', commits: [{ message: 'm1', author: '惠岩' }] },
+            { name: 'b', commits: [{ message: 'm2', author: '叶倩' }] }
+          ]
+        }
+      ],
+      ['惠岩']
+    );
+    expect(out[0].projects).toHaveLength(1);
+    expect(out[0].projects[0].name).toBe('a');
   });
 });

@@ -74,13 +74,15 @@
 
 ### `monthlyDailySum.allowedAuthors`
 
-- 含义：Git 提交作者白名单（配置项挂在 `monthlyDailySum` 下，但**同时作用于**日报、周报与 `DailySum月报.md`）
+- 含义：Git 提交作者白名单（配置项挂在 `monthlyDailySum` 下，但**同时作用于**所有会从 Git/日报里展示「代码提交」的流程）
 - 默认：`["惠岩", "Deosiree", "deosiree"]`
 - 规则：
   - 匹配时对作者名做 trim，比较时**不区分大小写**
   - 日报：`pnpm start` 收集到的提交在写入「代码提交」前按白名单过滤；无作者信息的提交不会保留
   - 周报：`pnpm weekly` 从已保存的日报解析出的提交再按同一白名单过滤；重新生成周报即可反映规则，无需逐日重跑日报
-  - `DailySum月报.md`：只有作者在白名单中的 commit 会进入日维归纳；过滤后无 commit 的项目不会输出
+  - `DailySum月报.md`（`pnpm monthly:dailySum`）：只有作者在白名单中的 commit 会进入日维归纳；过滤后无 commit 的项目不会输出
+  - 初始月报与工作内容参考（`pnpm monthly` 阶段 1）：解析当月日报后、聚合项目前按同一白名单过滤提交，再生成 `初始月报.md` 与 `工作内容参考.xlsx` 中的任务列关联
+  - 汇总月报（`src/monthReport.js` 的 `generateMonthlyReport`，若单独调用）：在拼接当月日报正文前重写各日「代码提交」区块，仅保留白名单提交
   - 过滤结果不再决定某一天是否输出；只要当日存在日报，该日期就会保留（适用于 DailySum 月报维度）
 
 ### `monthlyDailySum.defaultSummary`

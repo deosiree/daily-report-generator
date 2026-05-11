@@ -63,10 +63,12 @@ async function parseDailyReport(filePath, date) {
       let commitMatch;
       
       while ((commitMatch = commitRegex.exec(projectContent)) !== null) {
+        const hash = commitMatch[1].trim();
         const message = commitMatch[2].trim();
         const commitMeta = commitMatch[3] || '';
         const authorMatch = commitMeta.match(/-\s*作者:\s*([^\n]+)/);
         commits.push({
+          hash,
           message,
           author: authorMatch ? authorMatch[1].trim() : ''
         });
@@ -254,5 +256,6 @@ async function parseDailyReports(year, month, baseReportDir) {
 module.exports = {
   parseDailyReport,
   parseDailyReports,
-  parseDailyReportsInRange
+  parseDailyReportsInRange,
+  resolveDailyReportDir
 };

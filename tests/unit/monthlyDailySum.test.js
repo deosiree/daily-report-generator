@@ -51,8 +51,8 @@ describe('monthlyDailySum', () => {
       const parsed = await parseDailyReport(reportPath, '2026-04-01');
 
       expect(parsed.projects[0].commits).toEqual([
-        { message: 'feat: first change', author: '惠岩' },
-        { message: 'feat: second change', author: '叶倩' }
+        { hash: 'abc1234', message: 'feat: first change', author: '惠岩' },
+        { hash: 'def5678', message: 'feat: second change', author: '叶倩' }
       ]);
     } finally {
       await fs.remove(tempDir);
@@ -72,8 +72,8 @@ describe('monthlyDailySum', () => {
           {
             name: 'microfb',
             commits: [
-              { message: 'feat: allowed one', author: '惠岩' },
-              { message: 'feat: filtered', author: '叶倩' }
+              { hash: 'a1', message: 'feat: allowed one', author: '惠岩' },
+              { hash: 'a2', message: 'feat: filtered', author: '叶倩' }
             ]
           },
           {
@@ -90,7 +90,7 @@ describe('monthlyDailySum', () => {
     expect(groups[0].projects).toEqual([
       {
         name: 'microfb',
-        commits: [{ message: 'feat: allowed one', author: '惠岩' }]
+        commits: [{ hash: 'a1', message: 'feat: allowed one', author: '惠岩' }]
       },
       {
         name: 'apex_dev',

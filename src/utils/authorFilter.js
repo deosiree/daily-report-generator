@@ -51,9 +51,25 @@ function filterCommitsByRepo(commitsByRepo = [], allowedAuthors = DEFAULT_ALLOWE
     .filter(repo => (repo.commits || []).length > 0);
 }
 
+/**
+ * 对已解析的日报列表按作者过滤各项目 commits，并去掉无提交的项目（供初始月报、汇总月报等）
+ */
+function filterParsedDailyReportsByAllowedAuthors(dailyReports = [], allowedAuthors = DEFAULT_ALLOWED_AUTHORS) {
+  return dailyReports.map(report => ({
+    ...report,
+    projects: (report.projects || [])
+      .map(project => ({
+        ...project,
+        commits: filterCommitsByAllowedAuthors(project.commits || [], allowedAuthors)
+      }))
+      .filter(project => (project.commits || []).length > 0)
+  }));
+}
+
 module.exports = {
   DEFAULT_ALLOWED_AUTHORS,
   normalizeAllowedAuthors,
   filterCommitsByAllowedAuthors,
-  filterCommitsByRepo
+  filterCommitsByRepo,
+  filterParsedDailyReportsByAllowedAuthors
 };

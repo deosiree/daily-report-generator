@@ -8,6 +8,10 @@ const fs = require('fs-extra');
 const dayjs = require('dayjs');
 const { readConfig, ensureDir, writeFile } = require('../utils');
 const {
+  filterParsedDailyReportsByAllowedAuthors,
+  DEFAULT_ALLOWED_AUTHORS
+} = require('../utils/authorFilter');
+const {
   getMonthFolder,
   getInitialMonthlyReportPath,
   getWorkReferencePath,
@@ -37,13 +41,16 @@ async function generateInitialMonthlyReport({ year, month } = {}) {
   
   // 解析日报
   console.log(`正在解析 ${y}年${m}月 的日报...`);
-  const dailyReports = await parseDailyReports(y, m, baseReportDir);
+  const dailyReportsRaw = await parseDailyReports(y, m, baseReportDir);
   
-  if (dailyReports.length === 0) {
-    throw new Error(`在目录中未找到任何日报: ${path.join(baseReportDir, '日报', `${y}年`, `${m}月`)}`);
+  if (dailyReportsRaw.length === 0) {
+    throw new Error(`在目录中未找到任何日报: ${path.join(baseReportDir, `${y}年`, `${m}月`, '日报')}`);
   }
+
+  const allowedAuthors = config.monthlyDailySum?.allowedAuthors || DEFAULT_ALLOWED_AUTHORS;
+  const dailyReports = filterParsedDailyReportsByAllowedAuthors(dailyReportsRaw, allowedAuthors);
   
-  console.log(`解析完成，共 ${dailyReports.length} 天的日报`);
+  console.log(`解析完成，共 ${dailyReports.length} 天的日报（已按 allowedAuthors 过滤代码提交）`);
   
   // 聚合项目数据
   console.log('正在聚合项目数据...');
