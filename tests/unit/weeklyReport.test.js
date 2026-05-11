@@ -76,8 +76,8 @@ describe('weeklyReport', () => {
       {
         date: '2026-04-21',
         projects: [
-          { name: 'microfb', commits: [{ message: 'feat: first' }] },
-          { name: 'apex_dev', commits: [{ message: 'fix: second' }] }
+          { name: 'microfb', commits: [{ message: 'feat: first', author: '惠岩' }] },
+          { name: 'apex_dev', commits: [{ message: 'fix: second', author: '惠岩' }] }
         ],
         screenshots: [],
         notes: [],
@@ -87,7 +87,7 @@ describe('weeklyReport', () => {
       {
         date: '2026-04-22',
         projects: [
-          { name: 'microfb', commits: [{ message: 'feat: third' }] }
+          { name: 'microfb', commits: [{ message: 'feat: third', author: '惠岩' }] }
         ],
         screenshots: [],
         notes: [],
@@ -102,6 +102,35 @@ describe('weeklyReport', () => {
     expect(aggregated.commitsByRepo.map(item => item.repository)).toEqual(['microfb', 'apex_dev']);
     expect(aggregated.commitsByRepo[0].commits).toHaveLength(2);
     expect(aggregated.workSummaryByRepo[0].commitCount).toBe(2);
+  });
+
+  test('应该按 allowedAuthors 过滤周报中的提交', () => {
+    const aggregated = aggregateWeeklyReports(
+      [
+        {
+          date: '2026-05-09',
+          projects: [
+            {
+              name: 'opsdeck',
+              commits: [
+                { message: 'fix: allowed', author: '惠岩' },
+                { message: 'fix: other', author: '叶倩' }
+              ]
+            }
+          ],
+          screenshots: [],
+          notes: [],
+          issues: [],
+          tomorrowPlans: []
+        }
+      ],
+      { startDate: '2026-05-04', endDate: '2026-05-10' },
+      ['惠岩', 'Deosiree', 'deosiree']
+    );
+
+    expect(aggregated.commitsByRepo).toHaveLength(1);
+    expect(aggregated.commitsByRepo[0].commits).toHaveLength(1);
+    expect(aggregated.commitsByRepo[0].commits[0].message).toBe('fix: allowed');
   });
 
   test('应该渲染空周报的占位内容', () => {

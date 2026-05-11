@@ -21,6 +21,13 @@ const {
   getTodayNotes
 } = require('./fileUtils');
 
+const {
+  DEFAULT_ALLOWED_AUTHORS,
+  normalizeAllowedAuthors,
+  filterCommitsByAllowedAuthors,
+  filterCommitsByRepo
+} = require('./authorFilter');
+
 module.exports = {
   // 日期时间工具
   formatDateTime,
@@ -39,5 +46,10 @@ module.exports = {
   getFilesInDir,
   getFilesInDirRecursive,
   getTodayFiles,
-  getTodayNotes
+  getTodayNotes,
+
+  DEFAULT_ALLOWED_AUTHORS,
+  normalizeAllowedAuthors,
+  filterCommitsByAllowedAuthors,
+  filterCommitsByRepo
 };

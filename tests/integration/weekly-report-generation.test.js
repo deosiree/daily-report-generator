@@ -28,7 +28,7 @@ function createDailyReportContent({
     markdown += `**路径**: \`/repo/${project.name}\`\n\n`;
     project.commits.forEach(commit => {
       markdown += `- **${commit.hash}** - ${commit.message}\n`;
-      markdown += `  - 作者: Tester\n`;
+      markdown += `  - 作者: 惠岩\n`;
       markdown += `  - 时间: ${date} 10:00:00\n\n`;
     });
   });

@@ -74,12 +74,14 @@
 
 ### `monthlyDailySum.allowedAuthors`
 
-- 含义：`DailySum月报.md` 中允许保留的 commit 作者白名单
+- 含义：Git 提交作者白名单（配置项挂在 `monthlyDailySum` 下，但**同时作用于**日报、周报与 `DailySum月报.md`）
 - 默认：`["惠岩", "Deosiree", "deosiree"]`
 - 规则：
-  - 只有作者在白名单中的 commit 会进入日维归纳月报
-  - 过滤后无 commit 的项目不会输出
-  - 过滤结果不再决定某一天是否输出；只要当日存在日报，该日期就会保留
+  - 匹配时对作者名做 trim，比较时**不区分大小写**
+  - 日报：`pnpm start` 收集到的提交在写入「代码提交」前按白名单过滤；无作者信息的提交不会保留
+  - 周报：`pnpm weekly` 从已保存的日报解析出的提交再按同一白名单过滤；重新生成周报即可反映规则，无需逐日重跑日报
+  - `DailySum月报.md`：只有作者在白名单中的 commit 会进入日维归纳；过滤后无 commit 的项目不会输出
+  - 过滤结果不再决定某一天是否输出；只要当日存在日报，该日期就会保留（适用于 DailySum 月报维度）
 
 ### `monthlyDailySum.defaultSummary`
 

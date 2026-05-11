@@ -1,4 +1,5 @@
 const { readConfig, ensureDir, formatDateTime, formatDate, getTodayNotes } = require('./utils');
+const { filterCommitsByRepo, DEFAULT_ALLOWED_AUTHORS } = require('./utils/authorFilter');
 const gitCollector = require('./gitCollector');
 const ScreenshotManager = require('./screenshot');
 const ReportGenerator = require('./reportGenerator');
@@ -64,8 +65,10 @@ class DailyReportApp {
 
     // 收集Git提交记录
     console.log('正在收集Git提交记录...');
-    const commitsByRepo = await gitCollector.collectAllRepos(this.config.gitRepositories, targetDate);
-    console.log(`收集到 ${commitsByRepo.length} 个仓库的提交记录\n`);
+    const rawCommitsByRepo = await gitCollector.collectAllRepos(this.config.gitRepositories, targetDate);
+    const allowedAuthors = this.config.monthlyDailySum?.allowedAuthors || DEFAULT_ALLOWED_AUTHORS;
+    const commitsByRepo = filterCommitsByRepo(rawCommitsByRepo, allowedAuthors);
+    console.log(`收集到 ${rawCommitsByRepo.length} 个仓库的原始提交，白名单过滤后 ${commitsByRepo.length} 个仓库有待写入日报\n`);
 
     // 收集截图
     console.log('正在收集测试截图...');
