@@ -71,8 +71,8 @@ describe('Weekly Report Generation Integration', () => {
     const dailyDir = path.join(tempDir, '2026年', '4月', '日报');
     await fs.ensureDir(dailyDir);
 
-    await fs.writeFile(path.join(dailyDir, '日报_2026-04-21.md'), createDailyReportContent({
-      date: '2026-04-21',
+    await fs.writeFile(path.join(dailyDir, '日报_2026-04-27.md'), createDailyReportContent({
+      date: '2026-04-27',
       projects: [
         { name: 'microfb', commits: [{ hash: 'abc1234', message: 'feat: login' }] },
         { name: 'apex_dev', commits: [{ hash: 'def5678', message: 'fix: ui' }] }
@@ -81,8 +81,8 @@ describe('Weekly Report Generation Integration', () => {
       notes: [{ time: '18:00:00', content: 'note day1' }]
     }), 'utf-8');
 
-    await fs.writeFile(path.join(dailyDir, '日报_2026-04-22.md'), createDailyReportContent({
-      date: '2026-04-22',
+    await fs.writeFile(path.join(dailyDir, '日报_2026-04-28.md'), createDailyReportContent({
+      date: '2026-04-28',
       projects: [
         { name: 'microfb', commits: [{ hash: 'ghi9012', message: 'feat: dashboard' }] }
       ],
@@ -91,7 +91,7 @@ describe('Weekly Report Generation Integration', () => {
     }), 'utf-8');
 
     const outputPath = await generateWeeklyReport({
-      baseDate: new Date('2026-04-27T09:00:00+08:00'),
+      baseDate: new Date('2026-04-30T09:00:00+08:00'),
       config: {
         reportOutputDir: tempDir,
         reportTemplate: {
@@ -102,8 +102,8 @@ describe('Weekly Report Generation Integration', () => {
 
     const content = await fs.readFile(outputPath, 'utf-8');
 
-    expect(outputPath).toContain(path.join('2026年', '4月', '日报', '周报_2026-04-20_2026-04-26.md'));
-    expect(content).toContain('# 工作周报 - 2026-04-20 ~ 2026-04-26');
+    expect(outputPath).toContain(path.join('2026年', '4月', '日报', '周报_2026-04-27_2026-04-30.md'));
+    expect(content).toContain('# 工作周报 - 2026-04-27 ~ 2026-04-30');
     expect(content).toContain('#### 📁 microfb');
     expect(content.match(/#### 📁 microfb/g)).toHaveLength(1);
     expect(content).toContain('feat: login');
@@ -119,17 +119,17 @@ describe('Weekly Report Generation Integration', () => {
     await fs.ensureDir(aprilDir);
     await fs.ensureDir(mayDir);
 
-    await fs.writeFile(path.join(aprilDir, '日报_2026-04-27.md'), createDailyReportContent({
-      date: '2026-04-27',
+    await fs.writeFile(path.join(aprilDir, '日报_2026-04-30.md'), createDailyReportContent({
+      date: '2026-04-30',
       projects: [{ name: 'microfb', commits: [{ hash: 'abc1234', message: 'feat: april' }] }]
     }), 'utf-8');
-    await fs.writeFile(path.join(mayDir, '日报_2026-05-02.md'), createDailyReportContent({
-      date: '2026-05-02',
+    await fs.writeFile(path.join(mayDir, '日报_2026-05-01.md'), createDailyReportContent({
+      date: '2026-05-01',
       projects: [{ name: 'apex_dev', commits: [{ hash: 'def5678', message: 'feat: may' }] }]
     }), 'utf-8');
 
     const outputPath = await generateWeeklyReport({
-      baseDate: new Date('2026-05-04T09:00:00+08:00'),
+      baseDate: new Date('2026-05-01T09:00:00+08:00'),
       config: {
         reportOutputDir: tempDir,
         reportTemplate: {
@@ -140,7 +140,7 @@ describe('Weekly Report Generation Integration', () => {
 
     const content = await fs.readFile(outputPath, 'utf-8');
 
-    expect(outputPath).toContain(path.join('2026年', '4月', '日报', '周报_2026-04-27_2026-05-03.md'));
+    expect(outputPath).toContain(path.join('2026年', '4月', '日报', '周报_2026-04-27_2026-05-01.md'));
     expect(content).toContain('feat: april');
     expect(content).toContain('feat: may');
   });

@@ -1,7 +1,9 @@
 const simpleGit = require('simple-git');
 const fs = require('fs-extra');
 const path = require('path');
+const dayjs = require('dayjs');
 const { formatDate } = require('./utils');
+const { sanitizeCommitMessage } = require('./utils/textUtils');
 const { HOURS_PER_DAY, MILLIS_PER_HOUR, DIR_GIT } = require('./constants');
 
 /**
@@ -50,7 +52,7 @@ class GitCollector {
     
       return log.all.map(commit => ({
         hash: commit.hash.substring(0, 7),
-        message: commit.message,
+        message: sanitizeCommitMessage(commit.message),
         author: commit.author_name,
         date: commit.date,
         files: this.extractFilesFromCommit(commit)
@@ -156,6 +158,69 @@ class GitCollector {
     }
 
     return Array.from(repoSet);
+  }
+
+  /**
+   * 收集指定仓库在时间范围内的提交记录
+   * @param {string} repoPath Git 仓库路径
+   * @param {Date|string} startDate 起始日期
+   * @param {Date|string} endDate 结束日期
+   * @returns {Promise<Array<Object>>} 仓库提交记录
+   */
+  async collectCommitsInRange(repoPath, startDate, endDate) {
+    try {
+      const git = simpleGit(repoPath);
+      const isRepo = await git.checkIsRepo();
+      if (!isRepo) {
+        return [];
+      }
+
+      const start = formatDate(startDate);
+      const until = dayjs(endDate).add(1, 'day').format('YYYY-MM-DD');
+
+      const log = await git.log({
+        '--since': `${start} 00:00`,
+        '--until': `${until} 00:00`,
+        '--stat': null
+      });
+
+      return log.all.map(commit => ({
+        hash: commit.hash.substring(0, 7),
+        message: sanitizeCommitMessage(commit.message),
+        author: commit.author_name,
+        date: dayjs(commit.date).format('YYYY-MM-DD'),
+        files: this.extractFilesFromCommit(commit)
+      }));
+    } catch (error) {
+      console.error(`收集Git提交失败 (${repoPath}):`, error.message);
+      return [];
+    }
+  }
+
+  /**
+   * 收集所有仓库在时间范围内的提交记录
+   * @param {Array<string>} repoPaths 仓库路径列表
+   * @param {Date|string} startDate 起始日期
+   * @param {Date|string} endDate 结束日期
+   * @returns {Promise<Array<Object>>} 按仓库分组的提交记录
+   */
+  async collectAllReposInRange(repoPaths, startDate, endDate) {
+    const allCommits = [];
+    const discoveredRepos = await this.discoverGitRepos(repoPaths || []);
+
+    for (const repoPath of discoveredRepos) {
+      const commits = await this.collectCommitsInRange(repoPath, startDate, endDate);
+
+      if (commits.length > 0) {
+        allCommits.push({
+          repository: path.basename(repoPath),
+          path: repoPath,
+          commits
+        });
+      }
+    }
+
+    return allCommits;
   }
 
   /**

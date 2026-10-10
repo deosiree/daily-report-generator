@@ -6,8 +6,9 @@
 const path = require('path');
 const fs = require('fs-extra');
 const dayjs = require('dayjs');
-const { YEAR_SUFFIX, MONTH_SUFFIX, DIR_DAILY_REPORTS } = require('../constants');
+const { YEAR_SUFFIX, MONTH_SUFFIX, DIR_DAILY_REPORTS, FILE_ENCODING } = require('../constants');
 const { getDailyReportDir } = require('../utils/reportPath');
+const { stripBom } = require('../utils/textUtils');
 
 function extractSection(content, titlePattern) {
   const regex = new RegExp(`##\\s*${titlePattern}[\\s\\S]*?(?=\\n##\\s|$)`);
@@ -36,7 +37,7 @@ function extractBulletLines(sectionContent, emptyMarker) {
  */
 async function parseDailyReport(filePath, date) {
   try {
-    const content = await fs.readFile(filePath, 'utf-8');
+    const content = stripBom(await fs.readFile(filePath, FILE_ENCODING));
     
     // 提取时间区间
     const timeRangeMatch = content.match(/\*\*时间区间\*\*:\s*(\d{2}:\d{2})\s*~\s*(\d{2}:\d{2})/);

@@ -1,9 +1,10 @@
 const path = require('path');
 const dayjs = require('dayjs');
-const { readConfig, writeFile } = require('../utils');
-const { filterCommitsByAllowedAuthors, DEFAULT_ALLOWED_AUTHORS } = require('../utils/authorFilter');
+const { readConfig, writeFile, sanitizeCommitMessage } = require('../utils');
+const { filterCommitsByAllowedAuthors, filterCommitsByRepo, DEFAULT_ALLOWED_AUTHORS } = require('../utils/authorFilter');
 const { getDailyReportDir } = require('../utils/reportPath');
 const { parseDailyReportsInRange } = require('../monthlyReport/parseDailyReports');
+const gitCollector = require('../gitCollector');
 
 /**
  * 获取基于指定日期的上一个完整自然周的时间范围
@@ -40,6 +41,105 @@ function getLastCompleteWeekRange(baseDate = new Date()) {
 }
 
 /**
+ * 获取本周统计范围：本周一 ~ 基准日期当天
+ * @param {Date|string} [baseDate=new Date()] 计算日期
+ * @returns {Object} 包含起止日期和 Dayjs 对象的统计范围
+ */
+function getCurrentWeekRange(baseDate = new Date()) {
+  const current = dayjs(baseDate).startOf('day');
+  const currentWeekday = current.day() === 0 ? 7 : current.day();
+  const currentWeekMonday = current.subtract(currentWeekday - 1, 'day');
+
+  return {
+    startDate: currentWeekMonday.format('YYYY-MM-DD'),
+    endDate: current.format('YYYY-MM-DD'),
+    start: currentWeekMonday,
+    end: current
+  };
+}
+
+/**
+ * 获取周报统计范围（默认：本周一 ~ 今天）
+ * @param {Date|string} [baseDate=new Date()] 计算日期
+ * @returns {Object} 包含起止日期和 Dayjs 对象的周报范围
+ */
+function getWeeklyReportRange(baseDate = new Date()) {
+  return getCurrentWeekRange(baseDate);
+}
+
+/**
+ * 合并 Git 仓库提交到周报聚合结果，按 hash 去重
+ * @param {Object} aggregated 日报聚合结果
+ * @param {Array<Object>} gitCommitsByRepo 按仓库分组的 Git 提交
+ * @returns {Object} 合并后的提交分组和仓库工作摘要
+ */
+function mergeGitCommitsIntoAggregated(aggregated, gitCommitsByRepo) {
+  const repoMap = new Map();
+
+  for (const repo of aggregated.commitsByRepo || []) {
+    repoMap.set(repo.repository, {
+      repository: repo.repository,
+      commits: (repo.commits || []).map(commit => ({
+        ...commit,
+        message: sanitizeCommitMessage(commit.message)
+      }))
+    });
+  }
+
+  for (const repo of gitCommitsByRepo || []) {
+    if (!repoMap.has(repo.repository)) {
+      repoMap.set(repo.repository, {
+        repository: repo.repository,
+        commits: []
+      });
+    }
+
+    const target = repoMap.get(repo.repository);
+    const seenHashes = new Set(
+      target.commits
+        .map(commit => String(commit.hash || '').trim())
+        .filter(Boolean)
+    );
+
+    for (const commit of repo.commits || []) {
+      const hash = String(commit.hash || '').trim();
+      if (hash && seenHashes.has(hash)) {
+        continue;
+      }
+
+      target.commits.push({
+        hash,
+        message: sanitizeCommitMessage(commit.message),
+        author: commit.author,
+        date: commit.date
+      });
+
+      if (hash) {
+        seenHashes.add(hash);
+      }
+    }
+  }
+
+  const commitsByRepo = Array.from(repoMap.values()).map(repo => ({
+    ...repo,
+    commits: repo.commits.sort((a, b) => {
+      const dateCompare = String(a.date || '').localeCompare(String(b.date || ''));
+      return dateCompare !== 0 ? dateCompare : String(a.hash || '').localeCompare(String(b.hash || ''));
+    })
+  }));
+
+  const workSummaryByRepo = commitsByRepo.map(repo => ({
+    repository: repo.repository,
+    commitCount: repo.commits.length
+  }));
+
+  return {
+    commitsByRepo,
+    workSummaryByRepo
+  };
+}
+
+/**
  * 聚合每日报告生成周报数据
  * 
  * @param {Array} dailyReports - 每日报告数组，每个元素包含 projects, screenshots, notes, issues, tomorrowPlans 等字段
@@ -69,6 +169,7 @@ function aggregateWeeklyReports(dailyReports, weekRange, allowedAuthors = DEFAUL
         const repo = repoMap.get(project.name);
         repo.commits.push({
           ...commit,
+          message: sanitizeCommitMessage(commit.message),
           date: report.date
         });
       }
@@ -263,8 +364,8 @@ async function generateWeeklyReport(options = {}) {
   const config = options.config || await readConfig();
   const baseDate = options.baseDate || new Date();
   
-  // 计算上一个完整周的时间范围
-  const weekRange = getLastCompleteWeekRange(baseDate);
+  // 计算周报时间范围（本周一 ~ 今天）
+  const weekRange = getWeeklyReportRange(baseDate);
   const baseReportDir = config.reportOutputDir || './reports';
 
   // 解析指定周范围内所有的日报数据
@@ -276,7 +377,22 @@ async function generateWeeklyReport(options = {}) {
 
   // 获取允许统计的作者列表，并聚合周报数据
   const allowedAuthors = config.monthlyDailySum?.allowedAuthors || DEFAULT_ALLOWED_AUTHORS;
-  const aggregated = aggregateWeeklyReports(dailyReports, weekRange, allowedAuthors);
+  let aggregated = aggregateWeeklyReports(dailyReports, weekRange, allowedAuthors);
+
+  // 从 Git 仓库补充提交记录，确保覆盖统计范围内所有提交
+  console.log(`正在从 Git 仓库补充 ${weekRange.startDate} ~ ${weekRange.endDate} 的提交记录...`);
+  const gitCommitsByRepo = await gitCollector.collectAllReposInRange(
+    config.gitRepositories,
+    weekRange.startDate,
+    weekRange.endDate
+  );
+  const filteredGitCommits = filterCommitsByRepo(gitCommitsByRepo, allowedAuthors);
+  const mergedCommits = mergeGitCommitsIntoAggregated(aggregated, filteredGitCommits);
+  aggregated = {
+    ...aggregated,
+    ...mergedCommits
+  };
+  console.log(`Git 补充完成，共 ${filteredGitCommits.length} 个仓库有提交记录\n`);
   
   // 渲染周报 Markdown 内容
   const content = renderWeeklyReportMarkdown({
@@ -294,7 +410,10 @@ async function generateWeeklyReport(options = {}) {
 
 module.exports = {
   getLastCompleteWeekRange,
+  getCurrentWeekRange,
+  getWeeklyReportRange,
   aggregateWeeklyReports,
+  mergeGitCommitsIntoAggregated,
   renderWeeklyReportMarkdown,
   generateWeeklyReport
 };

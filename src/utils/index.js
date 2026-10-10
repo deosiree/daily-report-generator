@@ -29,6 +29,11 @@ const {
   filterParsedDailyReportsByAllowedAuthors
 } = require('./authorFilter');
 
+const {
+  sanitizeCommitMessage,
+  stripBom
+} = require('./textUtils');
+
 module.exports = {
   // 日期时间工具
   formatDateTime,
@@ -53,5 +58,8 @@ module.exports = {
   normalizeAllowedAuthors,
   filterCommitsByAllowedAuthors,
   filterCommitsByRepo,
-  filterParsedDailyReportsByAllowedAuthors
+  filterParsedDailyReportsByAllowedAuthors,
+
+  sanitizeCommitMessage,
+  stripBom
 };

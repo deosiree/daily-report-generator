@@ -8,6 +8,7 @@ const {
 } = require('../../src/monthlyReport/parseDailyReports');
 const {
   getLastCompleteWeekRange,
+  getWeeklyReportRange,
   aggregateWeeklyReports,
   renderWeeklyReportMarkdown
 } = require('../../src/weeklyReport');
@@ -24,6 +25,13 @@ describe('weeklyReport', () => {
 
     expect(result.startDate).toBe('2026-04-20');
     expect(result.endDate).toBe('2026-04-26');
+  });
+
+  test('应该计算本周一至今天的周报范围', () => {
+    const result = getWeeklyReportRange(new Date('2026-06-23T09:00:00+08:00'));
+
+    expect(result.startDate).toBe('2026-06-22');
+    expect(result.endDate).toBe('2026-06-23');
   });
 
   test('应该只解析日期范围内的日报并忽略周报文件', async () => {

@@ -4,6 +4,7 @@ const {
   FILE_ENCODING,
   TEXT_EXTENSIONS
 } = require('../constants');
+const { stripBom } = require('./textUtils');
 
 /**
  * 确保目录存在
@@ -14,10 +15,12 @@ async function ensureDir(dirPath) {
 
 /**
  * 读取JSON配置文件
+ * @param {string} [configPath='./config.json'] 配置文件路径
+ * @returns {Promise<Object>} 解析后的配置对象
  */
 async function readConfig(configPath = './config.json') {
   try {
-    const configStr = await fs.readFile(configPath, FILE_ENCODING);
+    const configStr = stripBom(await fs.readFile(configPath, FILE_ENCODING));
     return JSON.parse(configStr);
   } catch (error) {
     console.error('读取配置文件失败:', error.message);
@@ -27,10 +30,15 @@ async function readConfig(configPath = './config.json') {
 
 /**
  * 写入文件
+ * @param {string} filePath 输出文件路径
+ * @param {string} content 写入内容
+ * @returns {Promise<void>} 文件写入完成
  */
 async function writeFile(filePath, content) {
   await fs.ensureDir(path.dirname(filePath));
-  await fs.writeFile(filePath, content, FILE_ENCODING);
+  const bom = '\uFEFF';
+  const output = content.startsWith(bom) ? content : `${bom}${content}`;
+  await fs.writeFile(filePath, output, FILE_ENCODING);
 }
 
 /**
