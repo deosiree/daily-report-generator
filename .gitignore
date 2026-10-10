@@ -22,10 +22,17 @@ screenshots/**/*.bmp
 # 忽略所有日报文件
 reports/**/*.md
 reports/**/*.txt
+# 本地工时表和工作参考表（已跟踪的模板继续保留）
+reports/**/*.xls
+reports/**/*.xlsx
 # 保留目录结构（通过 .gitkeep 文件）
 !reports/
 !reports/**/
 !reports/**/.gitkeep
+
+# 本地生成的答辩材料和测试元数据
+defense-output/
+html/html.meta.json.gz
 
 # notes 目录 - 忽略所有文字文件，但保留目录结构
 notes/**/*.txt
