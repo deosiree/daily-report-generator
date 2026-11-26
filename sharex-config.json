@@ -1,5 +1,5 @@
 {
-  "screenshotDir": "C:\\Users\\huiyan\\Documents\\Repertory\\daily-report-generator\\screenshots",
+  "screenshotDir": "F:\\Documents\\Repertory\\k3code\\daily-report-generator\\screenshots",
   "filenamePattern": "screenshot_%y-%mo-%d_%h-%mi-%s",
   "format": "PNG",
   "saveToFile": true,

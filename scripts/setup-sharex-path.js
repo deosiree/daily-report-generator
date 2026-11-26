@@ -7,8 +7,8 @@ const fs = require('fs-extra');
 const path = require('path');
 const config = require('../config.json');
 
-// 获取项目根目录的绝对路径
-const projectRoot = process.cwd();
+// 根据脚本位置定位项目根目录，避免调用方工作目录影响输出路径
+const projectRoot = path.resolve(__dirname, '..');
 const screenshotDir = path.resolve(projectRoot, config.screenshotDir || './screenshots');
 
 // 确保目录存在
@@ -50,4 +50,5 @@ fs.writeJsonSync(configPath, sharexConfig, { spaces: 2 });
 
 console.log(`\n✅ 配置文件已生成: ${configPath}`);
 console.log('   你可以参考此文件配置 ShareX');
+console.log('   ShareX 程序设置仍需手动更新为上面的截图目录');
 
