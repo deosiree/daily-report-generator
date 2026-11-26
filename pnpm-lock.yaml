@@ -32,6 +32,9 @@ importers:
       fs-extra:
         specifier: ^11.2.0
         version: 11.3.4
+      jszip:
+        specifier: ^3.10.1
+        version: 3.10.1
       node-powershell:
         specifier: ^5.0.1
         version: 5.0.1

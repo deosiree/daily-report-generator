@@ -41,7 +41,9 @@ class DailyReportApp {
   }
 
   /**
-   * 生成日报
+   * 生成并保存日报及有加班时对应的申请记录。
+   * @param {Object} options - 日期与时间模拟选项
+   * @returns {Promise<string>} 已保存的日报路径
    */
   async generateReport(options = {}) {
     console.log('开始生成日报...\n');
@@ -99,7 +101,11 @@ class DailyReportApp {
     // 填写加班申请表
     try {
       const overtimePath = await fillOvertimeForm(this.config, workEndTime, targetDate);
-      console.log(`✅ 加班申请表已更新: ${overtimePath}\n`);
+      if (overtimePath) {
+        console.log(`✅ 加班申请表已更新: ${overtimePath}\n`);
+      } else {
+        console.log('今日无加班，未新增加班申请记录\n');
+      }
 
       if (process.argv.includes('-lastmonth')) {
         await clearLastMonthReportOfOlderRecords(this.config);

@@ -79,12 +79,14 @@ const FILE_ENCODING = 'utf-8';
 // ==================== 加班申请表结构（可被 config.overtimeForm 覆盖） ====================
 
 const OVERTIME_FORM_TABLE_DEFAULTS = {
+  numberCol: 0,
   dateCol: 1,
   startColPredict: 4,
   endColPredict: 5,
   startColActual: 8,
   endColActual: 9,
   dataStartRow: 7,
+  staticColumns: [2, 3, 7, 11, 12],
   dataColumns: [1, 4, 5, 8, 9]
 };
 
