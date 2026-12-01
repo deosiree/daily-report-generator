@@ -35,7 +35,7 @@ scripts\install.bat
   "workDays": [1, 2, 3, 4, 5],
   "gitRepositories": [
     "C:/path/to/project-a",
-    "C:/path/to/repo-root"
+    "C:/path/to/project-b"
   ],
   "reportOutputDir": "./reports",
   "screenshotDir": "./screenshots",
@@ -45,6 +45,8 @@ scripts\install.bat
   }
 }
 ```
+
+`gitRepositories` 只填要采集的 Git 仓库根目录。本机路径可以放在根目录 `config.local.json` 的同名字段中，整体替换 `config.json` 中的名单；该文件不会提交到 Git。
 
 字段说明见 [配置参考](docs/reference/configuration.md)。
 

@@ -10,14 +10,13 @@
 
 可能原因：
 
-- `gitRepositories` 路径配置错误
-- 配置路径不是 Git 仓库，或根目录过大
+- `gitRepositories` 为空、路径已迁移，或配置项不是仓库根目录
 - 目标日期当天没有提交
 
 建议排查：
 
-- 检查 `config.json` 中的 `gitRepositories`
-- 优先直接配置具体仓库路径，而不是过大的根目录
+- 检查 `config.local.json` 中的 `gitRepositories`；没有该文件时检查 `config.json`
+- 逐个填写实际仓库根目录；配置仓库所在的父目录不会自动发现子仓库
 - 手动执行 `git log` 验证目标日期是否有提交
 
 ## 截图未被收集

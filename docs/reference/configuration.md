@@ -15,7 +15,7 @@
   "workDays": [1, 2, 3, 4, 5],
   "gitRepositories": [
     "C:/path/to/project-a",
-    "C:/path/to/repo-root"
+    "C:/path/to/project-b"
   ],
   "reportOutputDir": "./reports",
   "screenshotDir": "./screenshots",
@@ -53,13 +53,17 @@
 
 ### `gitRepositories`
 
-- 含义：Git 仓库路径列表
-- 支持：
-  - 直接配置仓库路径
-  - 配置一个根目录，由程序递归发现后代 Git 仓库
-- 建议：
-  - 只关心少数仓库时，优先直接写仓库路径
-  - 根目录过大时，扫描耗时会明显增加
+- 含义：日报和周报实时读取的 Git 仓库根目录名单。每个仓库单独列出，不递归发现子仓库，也不会从仓库内的普通子目录读取上级仓库。
+- 无效或无法访问的路径会告警并跳过；同一目录只采集一次；空名单不查 Git。
+- 本机专用路径可写在同级、已被 Git 忽略的 `config.local.json` 中。该文件只读取 `gitRepositories`，并整体替换 `config.json` 的名单，`[]` 也会覆盖原值。
+
+`config.local.json` 示例：
+
+```json
+{
+  "gitRepositories": ["C:/path/to/project-a", "C:/path/to/project-b"]
+}
+```
 
 ### `reportOutputDir`
 

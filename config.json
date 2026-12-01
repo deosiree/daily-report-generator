@@ -2,9 +2,7 @@
   "workStartTime": "08:30",
   "workEndTime": "17:30",
   "workDays": [1, 2, 3, 4, 5],
-  "gitRepositories": [
-    "C:/Users/huiyan/Documents/Repertory"
-  ],
+  "gitRepositories": [],
   "reportOutputDir": "./reports",
   "screenshotDir": "./screenshots",
   "reportTemplate": {

@@ -66,6 +66,9 @@ desktop.ini
 .env
 .env.local
 
+# 本机 Git 仓库名单
+/config.local.json
+
 # 其他临时文件
 *.bak
 *.backup
