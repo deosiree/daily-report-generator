@@ -35,7 +35,7 @@ scripts\install.bat
   "workDays": [1, 2, 3, 4, 5],
   "gitRepositories": [
     "C:/path/to/project-a",
-    "C:/path/to/repo-root"
+    "C:/path/to/project-b"
   ],
   "reportOutputDir": "./reports",
   "screenshotDir": "./screenshots"
@@ -44,7 +44,7 @@ scripts\install.bat
 
 最关键的字段：
 
-- `gitRepositories`：可填单个仓库路径，也可填一个根目录，程序会递归发现后代 Git 仓库
+- `gitRepositories`：逐项填写 Git 仓库根目录，日报和周报只采集这些仓库。不公开本机路径时，在同级 `config.local.json` 中填写完整的 `gitRepositories` 名单
 - `reportOutputDir`：报告输出根目录
 - `screenshotDir`：截图目录，支持递归扫描子目录
 

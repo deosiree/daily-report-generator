@@ -21,7 +21,18 @@ async function ensureDir(dirPath) {
 async function readConfig(configPath = './config.json') {
   try {
     const configStr = stripBom(await fs.readFile(configPath, FILE_ENCODING));
-    return JSON.parse(configStr);
+    const config = JSON.parse(configStr);
+    const localConfigPath = path.join(path.dirname(configPath), 'config.local.json');
+    const localConfig = await fs.readJson(localConfigPath).catch(error => {
+      if (error.code !== 'ENOENT') throw error;
+    });
+
+    if (localConfig === undefined) return config;
+    if (!Array.isArray(localConfig?.gitRepositories)) {
+      throw new TypeError(`${localConfigPath} 的 gitRepositories 必须是数组`);
+    }
+
+    return { ...config, gitRepositories: localConfig.gitRepositories };
   } catch (error) {
     console.error('读取配置文件失败:', error.message);
     throw error;

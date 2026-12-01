@@ -161,6 +161,43 @@ class GitCollector {
   }
 
   /**
+   * 日报和周报只读取名单中的仓库根目录，不走递归发现。
+   */
+  async selectConfiguredRepos(repoPaths) {
+    if (!Array.isArray(repoPaths)) return [];
+
+    const repos = [];
+    const seen = new Set();
+
+    for (const configuredPath of repoPaths) {
+      if (typeof configuredPath !== 'string' || !configuredPath.trim()) {
+        console.warn('跳过无效的 Git 仓库路径:', configuredPath);
+        continue;
+      }
+
+      const repoPath = path.resolve(configuredPath);
+      try {
+        const canonicalPath = await fs.realpath(repoPath);
+        if (seen.has(canonicalPath)) continue;
+        seen.add(canonicalPath);
+
+        // 检查当前目录的 .git 标记（目录或文件），避免从普通子目录查找上级仓库。
+        await fs.access(path.join(repoPath, DIR_GIT));
+        const prefix = await simpleGit(repoPath).revparse(['--show-prefix']);
+        if (prefix === '') {
+          repos.push(repoPath);
+        } else {
+          console.warn(`跳过非 Git 仓库根目录: ${repoPath}`);
+        }
+      } catch (error) {
+        console.warn(`跳过无效或无法访问的 Git 仓库根目录 (${repoPath}): ${error.message}`);
+      }
+    }
+
+    return repos;
+  }
+
+  /**
    * 收集指定仓库在时间范围内的提交记录
    * @param {string} repoPath Git 仓库路径
    * @param {Date|string} startDate 起始日期
@@ -206,9 +243,9 @@ class GitCollector {
    */
   async collectAllReposInRange(repoPaths, startDate, endDate) {
     const allCommits = [];
-    const discoveredRepos = await this.discoverGitRepos(repoPaths || []);
+    const configuredRepos = await this.selectConfiguredRepos(repoPaths);
 
-    for (const repoPath of discoveredRepos) {
+    for (const repoPath of configuredRepos) {
       const commits = await this.collectCommitsInRange(repoPath, startDate, endDate);
 
       if (commits.length > 0) {
@@ -224,15 +261,14 @@ class GitCollector {
   }
 
   /**
-   * 收集所有仓库的提交记录（支持根目录自动扫描 Git 仓库）
+   * 收集名单内仓库在目标日期的提交记录。
    */
   async collectAllRepos(repoPaths, targetDate = new Date()) {
     const allCommits = [];
 
-    // 根据配置路径自动发现所有实际 Git 仓库
-    const discoveredRepos = await this.discoverGitRepos(repoPaths || []);
+    const configuredRepos = await this.selectConfiguredRepos(repoPaths);
 
-    for (const repoPath of discoveredRepos) {
+    for (const repoPath of configuredRepos) {
       const commits = await this.collectTodayCommits(repoPath, targetDate);
       
       if (commits.length > 0) {
